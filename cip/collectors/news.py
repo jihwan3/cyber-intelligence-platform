@@ -18,7 +18,7 @@ from ..db import iso, parse_iso, transaction, utcnow
 from ..http import FetchError, HttpClient
 from ..runs import RunRecorder
 
-RETENTION_DAYS = 400
+RETENTION_DAYS = int(json.loads((ROOT / "config" / "retention.json").read_text(encoding="utf-8")).get("news_days", 400)) or 36500
 
 
 def load_sources(path: Path | None = None) -> dict:

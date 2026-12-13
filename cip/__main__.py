@@ -4,6 +4,7 @@
   python -m cip assess
   python -m cip health  [--fail-on Failed]
   python -m cip dbcheck [--baseline old.db]
+  python -m cip brief   [--force]    # publish today's CYBER INTELLIGENCE BRIEF + management insight
   python -m cip export
   python -m cip status
 """
@@ -14,7 +15,7 @@ import json
 import sys
 import uuid
 
-from . import config, db, export, health, risk
+from . import config, db, executive, export, health, risk
 from .collectors import epss, kev, news, nvd
 from .http import HttpClient
 from .runs import run_collector
@@ -64,6 +65,7 @@ def cmd_collect(args, s: config.Settings) -> int:
                 print(f"    - {n.splitlines()[0][:300]}")
         if not args.no_assess:
             _print_assessment(risk.assess(con))
+            _publish_reports(con)
     finally:
         db.release_lock(con, "collect", holder)
     export.write_all(con, s.export_dir, s.site_dir)
@@ -76,6 +78,32 @@ def _print_assessment(res: dict) -> None:
           + f" changes(prev)={res['changes']['previous']} changes(prev_day)={res['changes']['previous_day']}"
           f" pruned_snapshots={res['pruned_snapshots']} pruned_cves={res['pruned_cves']}"
           f" input_hash={res['input_hash'][:12]}")
+
+
+def _publish_reports(con, force: bool = False) -> None:
+    """Daily brief/insight. A failure here must not fail data collection: it is logged and the
+    previous reports stay published."""
+    try:
+        r = executive.maybe_publish(con, force=force)
+        print(f"[brief] {r['date']} brief={r['brief']} insight={r['insight']}")
+    except Exception as e:  # noqa: BLE001 - reported, collection result unaffected
+        print(f"[brief] FAILED: {type(e).__name__}: {e}", file=sys.stderr)
+
+
+def cmd_brief(args, s) -> int:
+    con = db.connect(s.db_path)
+    try:
+        holder = db.acquire_lock(con, "collect")
+    except db.LockHeld as e:
+        print(f"SKIPPED: {e}", file=sys.stderr)
+        return 3
+    try:
+        r = executive.maybe_publish(con, force=args.force)
+        print(f"[brief] {r['date']} brief={r['brief']} insight={r['insight']}")
+    finally:
+        db.release_lock(con, "collect", holder)
+    export.write_all(con, s.export_dir, s.site_dir)
+    return 0
 
 
 def cmd_assess(args, s) -> int:
@@ -115,7 +143,8 @@ def cmd_dbcheck(args, s) -> int:
     con = db.connect(s.db_path)
     try:
         ok = con.execute("PRAGMA integrity_check").fetchone()[0] == "ok"
-        tables = ["collection_runs", "kev_snapshots", "epss_history", "risk_runs", "watchlist_memberships"]
+        tables = ["collection_runs", "kev_snapshots", "epss_history", "risk_runs", "watchlist_memberships",
+                  "executive_briefs", "management_insights"]
         counts = {t: con.execute(f"SELECT COUNT(*) FROM {t}").fetchone()[0] for t in tables}
     finally:
         con.close()
@@ -167,6 +196,8 @@ def main(argv=None) -> int:
     h.add_argument("--fail-on", default=None, help="comma list of overall states that should exit 1")
     sub.add_parser("export")
     sub.add_parser("assess")
+    b = sub.add_parser("brief")
+    b.add_argument("--force", action="store_true", help="re-generate today's reports even if published")
     dc = sub.add_parser("dbcheck")
     dc.add_argument("--baseline", default=None, help="previous DB file; append-only tables must not shrink")
     sn = sub.add_parser("snapshot")
@@ -179,6 +210,8 @@ def main(argv=None) -> int:
         return cmd_snapshot(args, s)
     if args.cmd == "assess":
         return cmd_assess(args, s)
+    if args.cmd == "brief":
+        return cmd_brief(args, s)
     if args.cmd == "dbcheck":
         return cmd_dbcheck(args, s)
     if args.cmd == "collect":

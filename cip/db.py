@@ -358,6 +358,25 @@ MIGRATIONS: list[tuple[int, str]] = [
     );
     CREATE INDEX ix_clusters_last ON news_clusters(last_published);
     """),
+    (5, """
+    -- Phase 7. Published reports are immutable snapshots (= executive_briefs / management_insights
+    -- of the logical model): one per KST day, never rewritten, kept for the archive.
+    CREATE TABLE executive_briefs (
+        brief_date     TEXT PRIMARY KEY,       -- KST date (YYYY-MM-DD)
+        generated_at   TEXT NOT NULL,          -- UTC
+        scheduled_for  TEXT NOT NULL,          -- UTC of 06:30 KST that day
+        version        TEXT NOT NULL,          -- generator + template versions
+        content        TEXT NOT NULL,          -- JSON
+        content_hash   TEXT NOT NULL
+    );
+    CREATE TABLE management_insights (
+        insight_date   TEXT PRIMARY KEY,       -- KST date
+        generated_at   TEXT NOT NULL,
+        version        TEXT NOT NULL,
+        content        TEXT NOT NULL,          -- JSON: up to 3 items, or none with the reason
+        content_hash   TEXT NOT NULL
+    );
+    """),
 ]
 
 SOURCES = [

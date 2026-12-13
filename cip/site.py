@@ -260,6 +260,67 @@ def news_kpis(con, inc: list[dict], hum: list[dict]) -> dict:
             "human_7d": sum(1 for e in hum if within(e, 24 * 7))}
 
 
+# ------------------------------------------------------------------ Phase 7: reports & archive
+
+def write_reports(con, tmp: Path) -> dict:
+    """brief/<date>.json, insight/<date>.json (+ latest) and the archive index/partitions."""
+    (tmp / "brief").mkdir()
+    (tmp / "insight").mkdir()
+    (tmp / "archive").mkdir()
+    briefs, insights = [], []
+    for r in con.execute("SELECT brief_date, content FROM executive_briefs ORDER BY brief_date DESC"):
+        b = json.loads(r["content"])
+        _dump(tmp / "brief" / f"{r['brief_date']}.json", b)
+        briefs.append({"date": r["brief_date"], "generatedKst": b["generatedKst"], "headline": b["summary"]["headline"][:2],
+                       "decision": b["decision"]["needed"], "actions": len(b["actions"])})
+    for r in con.execute("SELECT insight_date, content FROM management_insights ORDER BY insight_date DESC"):
+        i = json.loads(r["content"])
+        _dump(tmp / "insight" / f"{r['insight_date']}.json", i)
+        insights.append({"date": r["insight_date"], "titles": [f"{x['area']} — {x['title']}" for x in i["items"]],
+                         "noneReason": i["noneReason"]})
+    if briefs:
+        _dump(tmp / "brief" / "latest.json", json.loads((tmp / "brief" / f"{briefs[0]['date']}.json").read_text(encoding="utf-8")))
+    if insights:
+        _dump(tmp / "insight" / "latest.json", json.loads((tmp / "insight" / f"{insights[0]['date']}.json").read_text(encoding="utf-8")))
+
+    # Events by month (KST), so the archive page loads only the months it searches.
+    lab = _labels()
+    months: dict[str, list] = {}
+    for c in con.execute("SELECT * FROM news_clusters ORDER BY COALESCE(last_published, first_seen_at) DESC"):
+        ts = c["last_published"] or c["first_seen_at"]
+        kst = _kst(ts)
+        months.setdefault(kst[:7], []).append({
+            "id": c["cluster_id"], "title": c["title"], "date": kst[:10], "importance": c["importance"],
+            "verification": c["verification"], "korea": bool(c["korea"]), "incident": bool(c["is_incident"]),
+            "human": bool(c["is_human"]),
+            "types": [lab["incident"].get(t, t) for t in json.loads(c["incident_types"])]
+                     + [lab["human"].get(t, t) for t in json.loads(c["human_types"])],
+            "services": json.loads(c["services"]), "cves": json.loads(c["cves"]), "sources": json.loads(c["sources"]),
+            "articles": c["article_count"],
+        })
+    for m, evs in months.items():
+        _dump(tmp / "archive" / f"events-{m}.json", evs)
+    kev = [{"cve": r[0], "vendor": r[1], "product": r[2], "name": r[3], "added": r[4], "ransomware": (r[5] or "").lower() == "known",
+            "removed": r[6]}
+           for r in con.execute("SELECT cve_id, vendor_project, product, vulnerability_name, date_added, "
+                                "known_ransomware_use, removed_at FROM kev_catalog ORDER BY date_added DESC, cve_id")]
+    _dump(tmp / "archive" / "kev.json", kev)
+    urgent = [a for a in alerts(con, days=3650) if a["severity"] == "Urgent"]
+    _dump(tmp / "archive" / "alerts.json", urgent)
+    runs = [dict(r) for r in con.execute(
+        "SELECT substr(datetime(replace(started_at,'Z',''), '+9 hours'),1,10) AS day, source_id, COUNT(*) AS runs, SUM(status IN ('success','no_change')) AS ok, "
+        "SUM(status='partial') AS partial, SUM(status='failed') AS failed FROM collection_runs "
+        "WHERE status != 'running' GROUP BY day, source_id ORDER BY day DESC, source_id")]
+    _dump(tmp / "archive" / "runs.json", runs)
+    _dump(tmp / "archive" / "index.json", {
+        "briefs": briefs, "insights": insights, "months": sorted(months, reverse=True),
+        "counts": {"briefs": len(briefs), "insights": len(insights), "events": sum(map(len, months.values())),
+                   "kev": len(kev), "alerts": len(urgent), "runDays": len({r["day"] for r in runs})},
+        "retention": json.loads((Path(__file__).resolve().parent.parent / "config" / "retention.json").read_text(encoding="utf-8")),
+    })
+    return {"briefs": len(briefs), "insights": len(insights)}
+
+
 def health_bundle(con) -> dict:
     rep = health.report(con)
     for s in rep["sources"]:
@@ -380,8 +441,8 @@ def write_site(con, site_dir: Path) -> dict:
             "high": sum(1 for a in al if a["severity"] == "High"),
             "system": sum(1 for a in al if a["category"] == "system")},
         "notice": rr.get("notice"),
-        "phases": {"brief": "Phase 7",
-                   "insight": "Phase 7", "analytics": "Phase 8"},
+        "phases": {
+                   "analytics": "Phase 8"},
     }
     _dump(tmp / "summary.json", summary)
     _dump(tmp / "vulns.json", {"assessment_id": run["assessment_id"] if run else None, "items": items})
@@ -394,6 +455,7 @@ def write_site(con, site_dir: Path) -> dict:
     _dump(tmp / "human.json", {**news_meta, "items": hum})
     adv = advisory.bundle(con, _labels()) | {"collected": _news_ran(con)}
     _dump(tmp / "advisories.json", adv)
+    write_reports(con, tmp)
     related = news_by_cve(con)
     for it in items:
         d = cve_detail(con, it["id"], run, aliases)

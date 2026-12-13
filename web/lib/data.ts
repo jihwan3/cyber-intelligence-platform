@@ -80,6 +80,9 @@ function load(path: string): Promise<unknown> {
 }
 
 /** Fetch a JSON file from the data bundle. Errors are surfaced, never replaced by defaults. */
+/** Shared cached loader, for pages that need several files at once. */
+export const loadJson = <T,>(path: string) => load(path) as Promise<T>;
+
 export function useJson<T>(path: string | null): State<T> {
   const [s, setS] = useState<State<T>>({ data: null, error: null, loading: !!path });
   useEffect(() => {

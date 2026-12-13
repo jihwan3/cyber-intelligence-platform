@@ -1,0 +1,5 @@
+{
+  "note": "보존 기간(일). 무료 저장소(GitHub Release 자산, 파일당 2GB) 용량과 장기 분석 필요성을 보고 조정한다. 0 = 삭제하지 않음. 위험 평가 스냅샷 보존은 config/risk_policy.json이 따른다.",
+  "news_days": 400,
+  "reports_days": 0
+}

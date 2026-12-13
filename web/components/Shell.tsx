@@ -22,11 +22,11 @@ const NAV: { group: string; items: Item[] }[] = [
   ] },
   { group: "Response", items: [
     { href: "/advisory/", label: "구성원 보안 안내", en: "Employee Advisory" },
-    { href: "/brief/", label: "경영진 브리핑", en: "Executive Brief", phase: "P7" },
-    { href: "/insight/", label: "관리 과제", en: "Management Insight", phase: "P7" },
+    { href: "/brief/", label: "경영진 브리핑", en: "Executive Brief" },
+    { href: "/insight/", label: "관리 과제", en: "Management Insight" },
   ] },
   { group: "Knowledge", items: [
-    { href: "/archive/", label: "인텔리전스 아카이브", en: "Archive", phase: "P7" },
+    { href: "/archive/", label: "인텔리전스 아카이브", en: "Archive" },
     { href: "/analytics/", label: "위협 분석", en: "Threat Analytics", phase: "P8" },
   ] },
   { group: "Operations", items: [
