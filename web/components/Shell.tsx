@@ -131,8 +131,8 @@ export default function Shell({ children }: { children: ReactNode }) {
         <Link href="/" className="flex items-center gap-3 px-5 pb-4 pt-5">
           <BrandMark />
           <div className="min-w-0">
-            <div className="text-[14px] font-extrabold leading-tight tracking-tight text-ink">CYBER INTELLIGENCE</div>
-            <div className="brand-gradient text-[10.5px] font-bold tracking-[0.22em]">PLATFORM · CIP</div>
+            <div className="text-[14px] font-extrabold leading-tight tracking-tight text-ink">Cyber Intelligence Platform</div>
+            <div className="brand-gradient mt-0.5 text-[12px] font-bold tracking-wide">with Claude</div>
           </div>
         </Link>
         <div className="mx-5 mb-2 border-t border-line pt-2 text-[10px] tracking-wide text-ink-3">Collect · Validate · Analyze · Act</div>

@@ -3,7 +3,7 @@ import Shell from "@/components/Shell";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "CYBER INTELLIGENCE PLATFORM",
+  title: "Cyber Intelligence Platform with Claude",
   description: "Data-driven Cyber Threat Intelligence & Executive Decision Support",
   robots: { index: false, follow: false },
 };

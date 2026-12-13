@@ -1,4 +1,4 @@
-# CYBER INTELLIGENCE PLATFORM (CIP)
+# Cyber Intelligence Platform with Claude (CIP)
 
 **Collect · Validate · Analyze · Act** — Data-driven Cyber Threat Intelligence & Executive Decision Support
 
