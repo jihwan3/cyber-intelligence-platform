@@ -1,0 +1,70 @@
+@import "tailwindcss";
+
+/* CIP design tokens. Dark is the default; light is selected via [data-theme="light"].
+   Status colors are fixed (never themed) and always paired with an icon + text label.
+   Chart series blue validated (dataviz validator) on both surfaces. */
+:root {
+  color-scheme: dark;
+  --page: #0b0f17;
+  --surface: #121826;
+  --surface-2: #18202f;
+  --surface-3: #202a3c;
+  --border: rgba(255, 255, 255, 0.08);
+  --border-strong: rgba(255, 255, 255, 0.16);
+  --text: #e8ecf3;
+  --text-2: #9aa4b5;
+  --text-3: #6f7a8d;
+  --accent: #338ced;
+  --accent-wash: rgba(51, 140, 237, 0.14);
+  --series: #338ced;
+  --grid: #263043;
+  --axis: #3a4559;
+  --up: #53c556;
+  --s-emergency: #dc3c3d;
+  --s-urgent: #f18a59;
+  --s-high: #fbb315;
+  --s-healthy: #0aac23;
+  --s-info: #338ced;
+  --s-unknown: #8a94a6;
+}
+:root[data-theme="light"] {
+  color-scheme: light;
+  --page: #f4f6f9;
+  --surface: #ffffff;
+  --surface-2: #f2f4f8;
+  --surface-3: #e8ecf2;
+  --border: rgba(11, 11, 11, 0.1);
+  --border-strong: rgba(11, 11, 11, 0.2);
+  --text: #151a23;
+  --text-2: #5b6575;
+  --text-3: #7d8696;
+  --accent: #257de0;
+  --accent-wash: rgba(37, 125, 224, 0.1);
+  --series: #257de0;
+  --grid: #e7e9ee;
+  --axis: #c2c7d0;
+  --up: #006c10;
+  --s-info: #257de0;
+}
+
+@theme inline {
+  --color-page: var(--page);
+  --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
+  --color-surface-3: var(--surface-3);
+  --color-line: var(--border);
+  --color-line-strong: var(--border-strong);
+  --color-ink: var(--text);
+  --color-ink-2: var(--text-2);
+  --color-ink-3: var(--text-3);
+  --color-accent: var(--accent);
+  --color-accent-wash: var(--accent-wash);
+  --font-sans: system-ui, -apple-system, "Segoe UI", "Malgun Gothic", "Apple SD Gothic Neo", sans-serif;
+}
+
+html, body { background: var(--page); color: var(--text); }
+body { font-family: var(--font-sans); -webkit-font-smoothing: antialiased; }
+.tnum { font-variant-numeric: tabular-nums; }
+a { color: inherit; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 4px; }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }

@@ -1,0 +1,16 @@
+{
+  "_comment": "Threat aliases. A CVE is linked only when status is 'verified' (the CVE is confirmed in an official advisory). Alias names are usually industry/media usage, not vendor-issued; 'name_origin' says so. Unverified aliases are shown as 'unverified' with no CVE.",
+  "version": "2026-12-13.1",
+  "aliases": [
+    {"alias": "Log4Shell", "cves": ["CVE-2021-44228"], "status": "verified",
+     "evidence": "https://logging.apache.org/security.html lists CVE-2021-44228 (checked 2026-12-13)",
+     "name_origin": "industry usage; the name does not appear on the Apache advisory page"},
+    {"alias": "Spring4Shell", "cves": [], "status": "unverified",
+     "candidate_cves": ["CVE-2022-22965"],
+     "evidence": "https://spring.io/security/cve-2022-22965 fetched 2026-12-13, alias not found in served content; CVE link not yet confirmed by this platform",
+     "name_origin": "industry usage"},
+    {"alias": "Java4Shell", "cves": [], "status": "unverified", "evidence": "no official source maps this name to a CVE"},
+    {"alias": "PHP2Shell", "cves": [], "status": "unverified", "evidence": "no official source maps this name to a CVE"},
+    {"alias": "Node2Shell", "cves": [], "status": "unverified", "evidence": "no official source maps this name to a CVE"}
+  ]
+}

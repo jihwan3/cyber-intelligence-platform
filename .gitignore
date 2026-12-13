@@ -1,0 +1,16 @@
+.env
+data/
+data_*.log
+__pycache__/
+*.pyc
+out/
+
+# web
+web/node_modules/
+web/.next/
+web/out/
+web/public/data/
+web/public/data.tmp/
+web/next-env.d.ts
+web/tsconfig.tsbuildinfo
+.claude/

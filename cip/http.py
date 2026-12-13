@@ -1,0 +1,152 @@
+"""Hardened HTTP fetching for collectors.
+
+Controls (see docs/security.md):
+- HTTPS only, host allowlist, redirects re-validated against the allowlist.
+- Resolved addresses must be public (blocks SSRF to internal networks).
+- Response size cap and timeout per request.
+- Limited retries with exponential backoff + jitter on 429/5xx/network errors,
+  honouring Retry-After.
+- Errors carry the *actual* status code / exception text; nothing is invented.
+- TLS verification is never disabled.
+"""
+from __future__ import annotations
+
+import ipaddress
+import random
+import socket
+import time
+import urllib.error
+import urllib.parse
+import urllib.request
+from dataclasses import dataclass, field
+from typing import Callable
+
+ALLOWED_HOSTS = frozenset({
+    "services.nvd.nist.gov",
+    "api.first.org",
+    "epss.cyentia.com",
+    "epss.empiricalsecurity.com",
+    "raw.githubusercontent.com",
+    "www.cisa.gov",
+})
+
+RETRYABLE_STATUS = {429, 500, 502, 503, 504}
+
+
+class FetchError(Exception):
+    """A fetch that ultimately failed. `status` is the real HTTP status or None."""
+
+    def __init__(self, url: str, message: str, status: int | None = None, attempts: int = 0):
+        super().__init__(f"{message} (url={url}, status={status}, attempts={attempts})")
+        self.url = url
+        self.status = status
+        self.attempts = attempts
+        self.message = message
+
+
+class UnsafeURLError(FetchError):
+    pass
+
+
+@dataclass
+class FetchResult:
+    url: str
+    status: int
+    body: bytes
+    headers: dict[str, str]
+    attempts: int
+    elapsed: float = 0.0
+
+
+def _is_public_ip(addr: str) -> bool:
+    ip = ipaddress.ip_address(addr)
+    return not (ip.is_private or ip.is_loopback or ip.is_link_local or ip.is_multicast
+                or ip.is_reserved or ip.is_unspecified)
+
+
+def validate_url(url: str, allowed_hosts: frozenset[str] = ALLOWED_HOSTS,
+                 resolver: Callable[[str], list[str]] | None = None) -> None:
+    p = urllib.parse.urlsplit(url)
+    if p.scheme != "https":
+        raise UnsafeURLError(url, "only https URLs are allowed")
+    host = (p.hostname or "").lower()
+    if not host or host not in allowed_hosts:
+        raise UnsafeURLError(url, f"host not in allowlist: {host!r}")
+    if p.username or p.password:
+        raise UnsafeURLError(url, "credentials in URL are not allowed")
+    if p.port not in (None, 443):
+        raise UnsafeURLError(url, "non-standard port is not allowed")
+    resolve = resolver or (lambda h: [ai[4][0] for ai in socket.getaddrinfo(h, 443, proto=socket.IPPROTO_TCP)])
+    try:
+        addrs = resolve(host)
+    except OSError as e:
+        raise FetchError(url, f"DNS resolution failed: {e}") from e
+    if not addrs or not all(_is_public_ip(a) for a in addrs):
+        raise UnsafeURLError(url, f"host resolves to non-public address: {addrs}")
+
+
+class _SafeRedirect(urllib.request.HTTPRedirectHandler):
+    def __init__(self, allowed_hosts, resolver):
+        self.allowed_hosts = allowed_hosts
+        self.resolver = resolver
+
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        validate_url(newurl, self.allowed_hosts, self.resolver)
+        return super().redirect_request(req, fp, code, msg, headers, newurl)
+
+
+@dataclass
+class HttpClient:
+    user_agent: str
+    timeout: float = 60.0
+    max_bytes: int = 64 * 1024 * 1024
+    max_attempts: int = 4
+    backoff_base: float = 2.0
+    backoff_cap: float = 60.0
+    allowed_hosts: frozenset[str] = ALLOWED_HOSTS
+    resolver: Callable[[str], list[str]] | None = None
+    sleep: Callable[[float], None] = time.sleep
+    # Injected for tests: (request, timeout) -> response-like object.
+    opener: Callable | None = None
+    extra_headers: dict[str, str] = field(default_factory=dict)
+
+    def _open(self, req):
+        if self.opener is not None:
+            return self.opener(req, self.timeout)
+        op = urllib.request.build_opener(_SafeRedirect(self.allowed_hosts, self.resolver))
+        return op.open(req, timeout=self.timeout)
+
+    def get(self, url: str, headers: dict[str, str] | None = None, max_bytes: int | None = None) -> FetchResult:
+        validate_url(url, self.allowed_hosts, self.resolver)
+        limit = max_bytes or self.max_bytes
+        hdrs = {"User-Agent": self.user_agent, "Accept-Encoding": "identity", **self.extra_headers, **(headers or {})}
+        last_err: FetchError | None = None
+        t0 = time.monotonic()
+        for attempt in range(1, self.max_attempts + 1):
+            req = urllib.request.Request(url, headers=hdrs, method="GET")
+            retry_after = None
+            try:
+                with self._open(req) as resp:
+                    body = resp.read(limit + 1)
+                    if len(body) > limit:
+                        raise FetchError(url, f"response exceeds size limit {limit} bytes", resp.status, attempt)
+                    return FetchResult(url, resp.status, body, {k.lower(): v for k, v in resp.headers.items()},
+                                       attempt, time.monotonic() - t0)
+            except urllib.error.HTTPError as e:
+                last_err = FetchError(url, f"HTTP {e.code} {e.reason}", e.code, attempt)
+                if e.code not in RETRYABLE_STATUS:
+                    raise last_err from None
+                retry_after = e.headers.get("Retry-After") if e.headers else None
+            except FetchError:
+                raise
+            except (urllib.error.URLError, TimeoutError, socket.timeout, ConnectionError) as e:
+                reason = getattr(e, "reason", e)
+                last_err = FetchError(url, f"{type(e).__name__}: {reason}", None, attempt)
+            if attempt < self.max_attempts:
+                delay = min(self.backoff_cap, self.backoff_base ** attempt) + random.uniform(0, 1)
+                if retry_after and str(retry_after).isdigit():
+                    delay = max(delay, min(float(retry_after), 300.0))
+                self.sleep(delay)
+        assert last_err is not None
+        last_err.attempts = self.max_attempts
+        raise last_err

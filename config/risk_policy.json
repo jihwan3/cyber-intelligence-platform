@@ -1,0 +1,11 @@
+{
+  "_comment": "CIP Risk Priority Model policy. See docs/04-risk-model.md. Changing any value changes policy_hash, which is recorded with every assessment.",
+  "model_version": "CIP-RPM-1.0",
+  "watchlist_a": {"window_days": 30, "min_cvss": 9.0},
+  "watchlist_b": {"min_cvss": 7.0, "min_epss": 0.10, "include_exploited": true},
+  "tier2": {"min_epss": 0.10, "ssvc_exploitation": ["poc"]},
+  "grade_p1": {"tier2_requires_surface": 2, "tier2_min_cvss": 9.0},
+  "epss_surge": {"min_delta_pp": 5.0, "rising_min_delta_pp": 1.0},
+  "snapshots": {"keep_all_days": 7, "keep_daily_days": 90},
+  "retention": {"prune_after_days": 38, "keep_min_cvss": 9.0}
+}
