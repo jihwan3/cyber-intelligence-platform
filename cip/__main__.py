@@ -1,6 +1,6 @@
 """CLI.
 
-  python -m cip collect [--sources kev,nvd,nvd_kev,epss] [--mode auto|full|incremental] [--no-assess]
+  python -m cip collect [--sources kev,nvd,nvd_kev,epss,news] [--mode auto|full|incremental] [--no-assess]
   python -m cip assess
   python -m cip health  [--fail-on Failed]
   python -m cip dbcheck [--baseline old.db]
@@ -15,13 +15,13 @@ import sys
 import uuid
 
 from . import config, db, export, health, risk
-from .collectors import epss, kev, nvd
+from .collectors import epss, kev, news, nvd
 from .http import HttpClient
 from .runs import run_collector
 
 # KEV first so NVD/EPSS can use it for tracking scope; EPSS last so newly
 # tracked CVEs get their history row on the same run.
-ORDER = ["kev", "nvd", "nvd_kev", "epss"]
+ORDER = ["kev", "nvd", "nvd_kev", "epss", "news"]
 
 
 def cmd_collect(args, s: config.Settings) -> int:
@@ -45,6 +45,12 @@ def cmd_collect(args, s: config.Settings) -> int:
                                              api_key=s.nvd_api_key)
             elif src == "nvd_kev":
                 fn = lambda rec: nvd.collect_kev_details(con, http, rec, api_key=s.nvd_api_key)
+            elif src == "news":
+                ncfg = news.load_sources()
+                # Separate client: the allowlist is exactly the configured feed hosts.
+                nhttp = HttpClient(user_agent=s.user_agent, timeout=30, max_attempts=2,
+                                   allowed_hosts=news.feed_hosts(ncfg))
+                fn = lambda rec: news.collect(con, nhttp, rec, ncfg)
             else:
                 fn = lambda rec: epss.collect(con, http, rec, raw_dir=s.raw_dir, retention_days=s.raw_retention_days)
             status, rec = run_collector(con, src, args.mode, batch, fn)

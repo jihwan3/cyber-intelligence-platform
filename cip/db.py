@@ -277,6 +277,87 @@ MIGRATIONS: list[tuple[int, str]] = [
     CREATE INDEX ix_wm_cve ON watchlist_memberships(cve_id);
     CREATE INDEX ix_cvss_changes_cve ON cvss_changes(cve_id);
     """),
+    (4, """
+    -- ---------------- Incident & Human Threat Intelligence (Phase 5) ----------------
+    -- Feeds are configured in config/news_sources.json and mirrored here each run.
+    CREATE TABLE news_feeds (
+        feed_id   TEXT PRIMARY KEY,
+        name      TEXT NOT NULL,
+        kind      TEXT NOT NULL,             -- media | agency | research
+        lang      TEXT NOT NULL,
+        region    TEXT NOT NULL,             -- global | kr
+        required  INTEGER NOT NULL DEFAULT 0,
+        url       TEXT NOT NULL,
+        home      TEXT,
+        note      TEXT,
+        enabled   INTEGER NOT NULL DEFAULT 1
+    );
+    -- Per-feed state. status: ok | stale (no new item for N days) | discontinued (no item for
+    -- M days) | unreachable (404/410/DNS) | error (other fetch/parse failure) | empty.
+    CREATE TABLE feed_status (
+        feed_id              TEXT PRIMARY KEY REFERENCES news_feeds(feed_id),
+        last_attempt_at      TEXT,
+        last_success_at      TEXT,
+        last_http_status     INTEGER,
+        last_error           TEXT,
+        item_count           INTEGER,
+        newest_item_at       TEXT,
+        status               TEXT,
+        status_reason        TEXT,
+        consecutive_failures INTEGER NOT NULL DEFAULT 0
+    );
+    -- Title + short publisher summary + link only (never the article body).
+    CREATE TABLE news_articles (
+        article_id     TEXT PRIMARY KEY,      -- sha256(canonical url)[:20]
+        feed_id        TEXT NOT NULL REFERENCES news_feeds(feed_id),
+        url            TEXT NOT NULL,
+        title          TEXT NOT NULL,
+        summary        TEXT,
+        published_at   TEXT,                  -- UTC, or NULL if the feed gave no usable date
+        published_raw  TEXT,
+        tz_assumed     INTEGER NOT NULL DEFAULT 0,
+        first_seen_at  TEXT NOT NULL,
+        last_seen_at   TEXT NOT NULL,
+        updated_at     TEXT,                  -- title/summary changed after first seen
+        content_hash   TEXT NOT NULL,
+        lang           TEXT NOT NULL,
+        region         TEXT NOT NULL,
+        cves           TEXT NOT NULL DEFAULT '[]',
+        incident_types TEXT NOT NULL DEFAULT '[]',
+        human_types    TEXT NOT NULL DEFAULT '[]',
+        services       TEXT NOT NULL DEFAULT '[]',
+        korea          INTEGER NOT NULL DEFAULT 0,
+        attacker_claim INTEGER NOT NULL DEFAULT 0,
+        taxonomy_version TEXT,
+        cluster_id     TEXT
+    );
+    CREATE INDEX ix_articles_pub ON news_articles(published_at);
+    CREATE INDEX ix_articles_cluster ON news_articles(cluster_id);
+    -- One row per event: articles about the same incident/campaign merged (rule-based).
+    CREATE TABLE news_clusters (
+        cluster_id      TEXT PRIMARY KEY,
+        is_incident     INTEGER NOT NULL DEFAULT 0,
+        is_human        INTEGER NOT NULL DEFAULT 0,
+        title           TEXT NOT NULL,
+        primary_article TEXT,
+        first_published TEXT,
+        last_published  TEXT,
+        first_seen_at   TEXT NOT NULL,
+        last_updated_at TEXT NOT NULL,
+        article_count   INTEGER NOT NULL,
+        source_count    INTEGER NOT NULL,
+        sources         TEXT NOT NULL,
+        cves            TEXT NOT NULL,
+        incident_types  TEXT NOT NULL,
+        human_types     TEXT NOT NULL,
+        services        TEXT NOT NULL,
+        korea           INTEGER NOT NULL DEFAULT 0,
+        importance      TEXT NOT NULL,        -- 주요 | 일반 (rule-based, docs/07)
+        importance_why  TEXT NOT NULL,
+        verification    TEXT NOT NULL
+    );
+    CREATE INDEX ix_clusters_last ON news_clusters(last_published);
+    """),
 ]
 
 SOURCES = [
@@ -293,6 +374,9 @@ SOURCES = [
     ("nvd_kev", "NVD details for KEV CVEs (hasKev)", "exploitation",
      "https://services.nvd.nist.gov/rest/json/cves/2.0?hasKev", None,
      "Public domain (US Gov).", "24h full + 3h gap-fill", 0),
+    ("news", "Security media & agency feeds (RSS/Atom)", "incident_human_threat",
+     "config/news_sources.json", None,
+     "Publisher feeds; only title, short summary, date and link are stored, with attribution.", "3h", 0),
 ]
 
 

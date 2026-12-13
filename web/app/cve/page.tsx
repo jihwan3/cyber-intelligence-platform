@@ -23,6 +23,7 @@ interface Detail {
   rankHistory: { at: string; rank: number; grade: string }[];
   changes: { at: string; compare: string; type: string; detail: string | null }[];
   memberships: { watchlist: string; entered_at: string; exited_at: string | null }[];
+  news?: { feed: string; title: string; url: string; publishedKst: string | null; event: string | null }[] | null;
 }
 
 function Row({ k, children }: { k: string; children: React.ReactNode }) {
@@ -91,6 +92,25 @@ function Content() {
                 <Row k="조치 기한">{d.kev.due_date} <span className="text-xs text-ink-3">(미국 연방기관 기준)</span></Row>
                 <Row k="요약">{d.kev.short_description}</Row>
               </dl>
+            </Card>
+          )}
+
+          {d.news !== undefined && (
+            <Card title="관련 보도" sub="보안 매체·관계기관 기사 중 이 CVE를 제목·요약에 언급한 글 (최근 10건)">
+              {d.news === null ? <Empty>보안 매체 피드가 아직 수집되지 않았습니다.</Empty>
+                : d.news.length === 0 ? <Empty>수집한 매체에서 이 CVE를 언급한 기사가 없습니다.</Empty> : (
+                <ul className="divide-y divide-line text-sm">
+                  {d.news.map((n) => {
+                    const href = safeHref(n.url);
+                    return (
+                      <li key={n.url} className="py-2">
+                        {href ? <a href={href} target="_blank" rel="noopener noreferrer nofollow" className="text-ink hover:underline">{n.title}</a> : n.title}
+                        <div className="mt-0.5 text-xs text-ink-2">{n.feed} · <span className="tnum">{n.publishedKst?.slice(0, 16).replace("T", " ") ?? "날짜 미확인"}</span></div>
+                      </li>
+                    );
+                  })}
+                </ul>
+              )}
             </Card>
           )}
 

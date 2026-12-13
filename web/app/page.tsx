@@ -14,7 +14,7 @@ export default function Dashboard() {
   return (
     <>
       <PageHeader title="대시보드" en="Executive Overview"
-        desc="공개 위협 인텔리전스(NVD·EPSS·CISA KEV)를 수집·검증해 산출한 현재 위협 상황입니다. 순위와 등급은 내부 자산 보유·노출 여부를 반영하지 않은 조건부 권고입니다."
+        desc="공개 위협 인텔리전스(NVD·EPSS·CISA KEV·보안 매체 피드)를 수집·검증해 산출한 현재 위협 상황입니다. 순위와 등급은 내부 자산 보유·노출 여부를 반영하지 않은 조건부 권고입니다."
         right={<span className="text-xs text-ink-3">평가 모델 {s.assessment?.model_version ?? "—"} · EPSS {s.watchlistA.epss_score_date ?? "미확인"}</span>} />
 
       <div className="grid grid-cols-2 gap-3 md:grid-cols-4 xl:grid-cols-4">
@@ -30,8 +30,11 @@ export default function Dashboard() {
       <div className="mt-3 grid grid-cols-2 gap-3 md:grid-cols-4">
         <Kpi label="P1 Urgent (24~72시간 권고)" value={fmtInt(k?.p1)} hint="KEV 전체가 P1에 포함됨" />
         <Kpi label="P2 High (7~14일 권고)" value={fmtInt(k?.p2)} />
-        <Kpi label="침해사고 인텔리전스" value={null} state="uncollected" hint="Phase 5 구현 예정" />
-        <Kpi label="구성원 대상 위협 (피싱)" value={null} state="uncollected" hint="Phase 5 구현 예정" />
+        <Kpi label="침해사고 보도 (최근 24시간)" value={fmtInt(s.newsKpis.incidents_24h)} href="/incidents/"
+          state={s.newsKpis.incidents_24h === null ? "uncollected" : undefined}
+          hint={s.newsKpis.incidents_major_72h === null ? "보안 매체 피드 미수집" : `최근 72시간 주요 사건 ${fmtInt(s.newsKpis.incidents_major_72h)}건 · 사건 단위`} />
+        <Kpi label="구성원 대상 위협 (최근 7일)" value={fmtInt(s.newsKpis.human_7d)} href="/human-threat/"
+          state={s.newsKpis.human_7d === null ? "uncollected" : undefined} hint="피싱·스미싱·계정 탈취 등 캠페인 단위" />
       </div>
 
       <div className="mt-5 grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
@@ -69,7 +72,26 @@ export default function Dashboard() {
                       <Badge tone={a.severity === "Urgent" ? "urgent" : a.severity === "High" ? "high" : "unknown"}>{a.severity}</Badge>
                       <span className="text-ink">{a.label}</span>
                     </div>
-                    <div className="mt-0.5 text-xs text-ink-2">{a.cve ? <CveLink id={a.cve} /> : a.source} · {a.atKst?.replace("T", " ")}</div>
+                    <div className="mt-0.5 text-xs text-ink-2">{a.cve ? <CveLink id={a.cve} />
+                      : a.event ? <Link href={`/${a.category === "human" ? "human-threat" : "incidents"}/#e-${a.event}`} className="hover:underline">{a.title}</Link>
+                      : a.source} · {a.atKst?.replace("T", " ")}</div>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </Card>
+          <Card title="주요 침해사고 보도" sub="최근 30일 · 같은 사건 기사 통합"
+            action={<Link href="/incidents/" className="text-xs text-accent hover:underline">전체 보기</Link>}>
+            {s.newsKpis.incidents_24h === null ? <Empty>보안 매체 피드가 아직 수집되지 않았습니다.</Empty>
+              : s.topIncidents.length === 0 ? <Empty>최근 30일 내 &lsquo;주요&rsquo;로 분류된 사건이 없습니다.</Empty> : (
+              <ul className="divide-y divide-line">
+                {s.topIncidents.map((e) => (
+                  <li key={e.id} className="py-2 text-sm">
+                    <Link href={`/incidents/#e-${e.id}`} className="text-ink hover:underline">{e.title}</Link>
+                    <div className="mt-0.5 flex flex-wrap gap-x-2 text-xs text-ink-2">
+                      <span className="tnum">{e.lastPublishedKst?.slice(0, 16).replace("T", " ")}</span>
+                      <span>{e.verification}</span><span>출처 {e.sourceCount}곳</span>{e.korea && <span>국내</span>}
+                    </div>
                   </li>
                 ))}
               </ul>

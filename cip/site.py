@@ -153,8 +153,111 @@ def alerts(con, days: int = 14) -> list[dict]:
             "cve": None, "detail": (r["error"] or r["notes"] or "")[:400], "at": r["started_at"],
             "atKst": _kst(r["started_at"]), "source": r["source_id"], "category": "system",
         })
+    # Major incident / human-threat events first seen after the initial bulk load (the first run
+    # would otherwise turn every recent headline into an "alert").
+    t0 = con.execute("SELECT MIN(first_seen_at) FROM news_articles").fetchone()[0]
+    if t0:
+        cut = max(since, iso(parse_iso(t0) + timedelta(minutes=30)))
+        for c in con.execute("SELECT * FROM news_clusters WHERE importance='주요' AND first_seen_at >= ? "
+                             "ORDER BY first_seen_at DESC", (cut,)):
+            human = c["is_human"] and not c["is_incident"]
+            out.append({
+                "id": f"ev-{c['cluster_id']}", "type": "human_threat" if human else "major_incident",
+                "severity": "High", "label": "주요 구성원 대상 위협" if human else "주요 침해사고 보도",
+                "cve": None, "detail": ", ".join(json.loads(c["importance_why"])), "at": c["first_seen_at"],
+                "atKst": _kst(c["first_seen_at"]), "title": c["title"], "event": c["cluster_id"],
+                "category": "human" if human else "incident",
+            })
     out.sort(key=lambda a: a["at"], reverse=True)
     return out
+
+
+# ------------------------------------------------------------------ Phase 5: incidents & human threats
+
+def _labels() -> dict:
+    from .intel import load_taxonomy
+    t = load_taxonomy()
+    return {"incident": {r.key: r.label for r in t["incident"]}, "human": {r.key: r.label for r in t["human"]},
+            "service_group": {r.key: r.group for r in t["services"]}, "version": t["version"]}
+
+
+def _news_ran(con) -> bool:
+    r = con.execute("SELECT last_success_at FROM source_state WHERE source_id='news'").fetchone()
+    return bool(r and r[0])
+
+
+def events(con, kind: str, days: int = 30) -> list[dict]:
+    """Merged events (one per incident/campaign) with their articles. Fields the platform cannot
+    extract reliably from a headline (victim counts, records leaked, ...) are not guessed."""
+    col = "is_incident" if kind == "incident" else "is_human"
+    since = iso(utcnow() - timedelta(days=days))
+    now = utcnow()
+    lab = _labels()
+    kev = {r[0] for r in con.execute("SELECT cve_id FROM kev_catalog WHERE removed_at IS NULL")}
+    tracked = {r[0] for r in con.execute(
+        "SELECT cve_id FROM risk_assessments WHERE assessment_id=(SELECT assessment_id FROM risk_runs "
+        "WHERE assessment_id IN (SELECT DISTINCT assessment_id FROM risk_assessments) ORDER BY assessed_at DESC LIMIT 1)")}
+    out = []
+    for c in con.execute(f"SELECT * FROM news_clusters WHERE {col}=1 AND COALESCE(last_published, first_seen_at) >= ? "
+                         "ORDER BY COALESCE(last_published, first_seen_at) DESC", (since,)):
+        arts = [{"feed": a["feed_name"], "kind": a["kind"], "title": a["title"], "url": a["url"],
+                 "summary": a["summary"] or None, "publishedKst": _kst(a["published_at"]),
+                 "tzAssumed": bool(a["tz_assumed"]), "lang": a["lang"]}
+                for a in con.execute(
+                    "SELECT a.*, f.name AS feed_name, f.kind FROM news_articles a JOIN news_feeds f USING(feed_id) "
+                    "WHERE cluster_id=? ORDER BY COALESCE(a.published_at, a.first_seen_at)", (c["cluster_id"],))]
+        first_seen = parse_iso(c["first_seen_at"])
+        updated = parse_iso(c["last_updated_at"])
+        state = ("신규" if now - first_seen <= timedelta(hours=24)
+                 else "업데이트" if updated > first_seen and now - updated <= timedelta(hours=24) else None)
+        cves = json.loads(c["cves"])
+        out.append({
+            "id": c["cluster_id"], "title": c["title"], "importance": c["importance"],
+            "why": json.loads(c["importance_why"]), "verification": c["verification"],
+            "firstPublishedKst": _kst(c["first_published"]), "lastPublishedKst": _kst(c["last_published"]),
+            "lastPublished": c["last_published"], "firstSeen": c["first_seen_at"], "state": state,
+            "articleCount": c["article_count"], "sourceCount": c["source_count"],
+            "sources": json.loads(c["sources"]), "korea": bool(c["korea"]),
+            "incidentTypes": [lab["incident"].get(t, t) for t in json.loads(c["incident_types"])],
+            "humanTypes": [lab["human"].get(t, t) for t in json.loads(c["human_types"])],
+            "services": [{"name": s, "group": lab["service_group"].get(s)} for s in json.loads(c["services"])],
+            "cves": [{"id": x, "kev": x in kev, "tracked": x in tracked} for x in cves],
+            "articles": arts,
+        })
+    return out
+
+
+def feeds(con) -> list[dict]:
+    return [dict(r) | {"last_success_kst": _kst(r["last_success_at"]), "newest_kst": _kst(r["newest_item_at"])}
+            for r in con.execute(
+                "SELECT f.feed_id, f.name, f.kind, f.lang, f.region, f.required, f.home, s.status, s.status_reason, "
+                "s.last_success_at, s.newest_item_at, s.item_count, s.last_http_status, s.last_error, "
+                "s.consecutive_failures FROM news_feeds f LEFT JOIN feed_status s USING(feed_id) "
+                "WHERE f.enabled=1 ORDER BY f.required DESC, f.region DESC, f.name")]
+
+
+def news_by_cve(con) -> dict[str, list[dict]]:
+    """CVE -> news articles that name it (newest first, at most 10)."""
+    out: dict[str, list[dict]] = {}
+    for a in con.execute("SELECT a.cves, a.title, a.url, a.published_at, a.cluster_id, f.name FROM news_articles a "
+                         "JOIN news_feeds f USING(feed_id) WHERE a.cves != '[]' "
+                         "ORDER BY COALESCE(a.published_at, a.first_seen_at) DESC"):
+        for cve in json.loads(a["cves"]):
+            lst = out.setdefault(cve, [])
+            if len(lst) < 10:
+                lst.append({"feed": a["name"], "title": a["title"], "url": a["url"],
+                            "publishedKst": _kst(a["published_at"]), "event": a["cluster_id"]})
+    return out
+
+
+def news_kpis(con, inc: list[dict], hum: list[dict]) -> dict:
+    if not _news_ran(con):
+        return {"incidents_24h": None, "incidents_major_72h": None, "human_7d": None}
+    now = utcnow()
+    within = lambda e, h: e["lastPublished"] and now - parse_iso(e["lastPublished"]) <= timedelta(hours=h)
+    return {"incidents_24h": sum(1 for e in inc if within(e, 24)),
+            "incidents_major_72h": sum(1 for e in inc if e["importance"] == "주요" and within(e, 72)),
+            "human_7d": sum(1 for e in hum if within(e, 24 * 7))}
 
 
 def health_bundle(con) -> dict:
@@ -175,7 +278,7 @@ def health_bundle(con) -> dict:
         "SELECT assessment_id, assessed_at, model_version, input_quality, population, notes, input_hash "
         "FROM risk_runs ORDER BY assessed_at DESC LIMIT 20")]
     return {**rep, "generated_at_kst": _kst(rep["generated_at"]), "runs": runs, "errors": errors,
-            "assessments": assessments,
+            "assessments": assessments, "feeds": feeds(con),
             "schedule_note": "목표: 3시간 간격(00:30·03:30·…·21:30 KST). GitHub Actions 예약 실행은 지연·누락될 수 있으며 지연 시 Delayed로 표시됩니다."}
 
 
@@ -257,13 +360,18 @@ def write_site(con, site_dir: Path) -> dict:
     al = alerts(con)
     hb = health_bundle(con)
     aliases = load_aliases()
+    inc, hum = events(con, "incident"), events(con, "human")
+    nk = news_kpis(con, inc, hum)
     summary = {
         "generated_at": iso(utcnow()), "generated_at_kst": _kst(iso(utcnow())),
         "overall": hb["overall"], "sources": [{k: s.get(k) for k in ("source_id", "name", "status", "is_core",
                                                "last_success_kst", "next_scheduled_run_kst", "data_version", "reasons")}
                                               for s in hb["sources"]],
         "assessment": {k: run[k] for k in run.keys()} if run else None,
-        "kpis": rr.get("kpis"), "top": items[:10],
+        "kpis": rr.get("kpis"), "newsKpis": nk, "top": items[:10],
+        "topIncidents": [{k: e[k] for k in ("id", "title", "importance", "verification", "lastPublishedKst",
+                                            "sourceCount", "incidentTypes", "korea", "state")}
+                         for e in inc if e["importance"] == "주요"][:5],
         # Counts come from the assessment (kpis) only, so every screen shows one number.
         "watchlistA": {k: wl[k] for k in ("coverage", "unscored_in_window", "epss_score_date",
                                           "epss_previous_date", "definition")},
@@ -272,15 +380,23 @@ def write_site(con, site_dir: Path) -> dict:
             "high": sum(1 for a in al if a["severity"] == "High"),
             "system": sum(1 for a in al if a["category"] == "system")},
         "notice": rr.get("notice"),
-        "phases": {"incidents": "Phase 5", "humanThreat": "Phase 5", "advisory": "Phase 6", "brief": "Phase 7",
+        "phases": {"advisory": "Phase 6", "brief": "Phase 7",
                    "insight": "Phase 7", "analytics": "Phase 8"},
     }
     _dump(tmp / "summary.json", summary)
     _dump(tmp / "vulns.json", {"assessment_id": run["assessment_id"] if run else None, "items": items})
     _dump(tmp / "alerts.json", {"baseline": bool(run and run["baseline_previous"]), "items": al})
     _dump(tmp / "health.json", hb)
+    news_meta = {"collected": _news_ran(con), "taxonomy": _labels()["version"], "feeds": hb["feeds"],
+                 "note": "제목·피드 요약·발행일·링크만 수집합니다(기사 본문 미복제). 분류와 사건 통합은 키워드 규칙 기반이며, "
+                         "피해 규모·유출 건수 등은 원문 확인이 필요합니다. 플랫폼은 보도 내용을 검증하지 않습니다."}
+    _dump(tmp / "incidents.json", {**news_meta, "items": inc})
+    _dump(tmp / "human.json", {**news_meta, "items": hum})
+    related = news_by_cve(con)
     for it in items:
-        _dump(tmp / "cve" / f"{it['id']}.json", cve_detail(con, it["id"], run, aliases))
+        d = cve_detail(con, it["id"], run, aliases)
+        d["news"] = related.get(it["id"], []) if _news_ran(con) else None
+        _dump(tmp / "cve" / f"{it['id']}.json", d)
     if site_dir.exists():
         shutil.rmtree(site_dir)
     tmp.rename(site_dir)

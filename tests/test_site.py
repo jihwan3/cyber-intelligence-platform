@@ -39,6 +39,11 @@ class SiteBundleTests(unittest.TestCase):
         self.assertEqual(d["risk"]["rank"], items["CVE-2026-0001"]["rank"])   # list and detail agree
         self.assertEqual(d["epssHistory"], [])
         self.assertFalse((out.parent / "data.tmp").exists())             # temp dir swapped away
+        # News never collected -> "uncollected" (null), never 0, and no related-news list.
+        self.assertEqual(s["newsKpis"], {"incidents_24h": None, "incidents_major_72h": None, "human_7d": None})
+        self.assertFalse(load("incidents.json")["collected"])
+        self.assertEqual(load("human.json")["items"], [])
+        self.assertIsNone(d["news"])
 
     def test_alerts_from_real_changes_only_and_deduplicated(self):
         con = memdb()

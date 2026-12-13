@@ -1,4 +1,5 @@
 "use client";
+import Link from "next/link";
 import { useMemo, useState } from "react";
 import { Badge, CveLink, Empty, ErrorState, Loading, PageHeader, V } from "@/components/ui";
 import { fmtPct, useJson, type Alert } from "@/lib/data";
@@ -15,7 +16,7 @@ export default function Page() {
   return (
     <>
       <PageHeader title="위협 경보 센터" en="Threat Alert Center"
-        desc="직전 평가 대비 새로 확인된 변화(신규 KEV 등재·실제 악용·EPSS 급등·신규 Critical·P1 등급 상향)와 데이터 수집 실패를 최근 14일간 보여줍니다. 경보는 플랫폼 내 표시만 하며 외부로 자동 발송하지 않습니다." />
+        desc="직전 평가 대비 새로 확인된 변화(신규 KEV 등재·실제 악용·EPSS 급등·신규 Critical·P1 등급 상향), 새로 보도된 주요 침해사고·구성원 대상 위협, 데이터 수집 실패를 최근 14일간 보여줍니다. 경보는 플랫폼 내 표시만 하며 외부로 자동 발송하지 않습니다." />
       {loading ? <Loading what="경보" /> : error ? <ErrorState error={error} /> : (
         <div className="rounded-xl border border-line bg-surface">
           <div className="flex flex-wrap items-center gap-2 border-b border-line p-3">
@@ -23,7 +24,7 @@ export default function Page() {
               <option value="">전체 심각도</option><option value="Urgent">Urgent</option><option value="High">High</option><option value="Unknown">Unknown (시스템)</option>
             </select>
             <select aria-label="분류" value={cat} onChange={(e) => setCat(e.target.value)} className={sel}>
-              <option value="">전체 분류</option><option value="vulnerability">취약점</option><option value="system">데이터 수집</option>
+              <option value="">전체 분류</option><option value="vulnerability">취약점</option><option value="incident">침해사고</option><option value="human">구성원 대상 위협</option><option value="system">데이터 수집</option>
             </select>
             <span className="ml-auto text-xs text-ink-2 tnum">{items.length}건</span>
           </div>
@@ -42,7 +43,9 @@ export default function Page() {
                           {a.cve && <CveLink id={a.cve} />}
                           {a.source && <span className="text-xs text-ink-2">출처: {a.source}</span>}
                         </div>
-                        {a.title && <div className="mt-1 truncate text-sm text-ink-2" title={a.title}>{a.title}</div>}
+                        {a.title && (a.event
+                          ? <Link href={`/${a.category === "human" ? "human-threat" : "incidents"}/#e-${a.event}`} className="mt-1 block truncate text-sm text-ink-2 hover:underline" title={a.title}>{a.title}</Link>
+                          : <div className="mt-1 truncate text-sm text-ink-2" title={a.title}>{a.title}</div>)}
                         {a.detail && <div className="mt-1 break-all font-mono text-xs text-ink-3">{a.detail}</div>}
                       </div>
                       {a.category === "vulnerability" && (

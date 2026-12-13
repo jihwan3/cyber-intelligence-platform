@@ -17,8 +17,8 @@ const NAV: { group: string; items: Item[] }[] = [
     { href: "/exploited/", label: "실제 악용 취약점", en: "Active Exploitation" },
   ] },
   { group: "Threats & Incidents", items: [
-    { href: "/incidents/", label: "침해사고", en: "Incident Intelligence", phase: "P5" },
-    { href: "/human-threat/", label: "구성원 대상 위협", en: "Human Threat", phase: "P5" },
+    { href: "/incidents/", label: "침해사고", en: "Incident Intelligence" },
+    { href: "/human-threat/", label: "구성원 대상 위협", en: "Human Threat" },
   ] },
   { group: "Response", items: [
     { href: "/advisory/", label: "구성원 보안 안내", en: "Employee Advisory", phase: "P6" },
@@ -69,7 +69,8 @@ export default function Shell({ children }: { children: ReactNode }) {
     if (/^CVE-\d{4}-\d{4,}$/i.test(v)) router.push(`/cve/?id=${encodeURIComponent(v.toUpperCase())}`);
     else router.push(`/vulnerabilities/?q=${encodeURIComponent(v)}`);
   };
-  const nextRun = s?.sources.map((x) => x.next_scheduled_run_kst).filter(Boolean).sort()[0] ?? null;
+  // All sources run in the same scheduled job, so the next run follows the most recent one.
+  const nextRun = s?.sources.map((x) => x.next_scheduled_run_kst).filter(Boolean).sort().at(-1) ?? null;
   // The status in the bundle was computed when it was generated. If the site itself stops being
   // refreshed (workflow disabled, deploy failing), say so here instead of showing a stale "Healthy".
   const [ageH, setAgeH] = useState<number | null>(null);

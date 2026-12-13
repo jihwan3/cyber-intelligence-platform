@@ -1,6 +1,7 @@
 "use client";
 import { Card, Empty, ErrorState, Loading, PageHeader, StatusBadge, V } from "@/components/ui";
-import { fmtInt, useJson, type Status } from "@/lib/data";
+import { FeedTable } from "@/components/EventList";
+import { fmtInt, useJson, type FeedStatus, type Status } from "@/lib/data";
 
 interface Src { source_id: string; name: string; status: Status; is_core: boolean; reasons: string[];
   last_attempt_kst: string | null; last_success_kst: string | null; next_scheduled_run_kst: string | null;
@@ -11,7 +12,8 @@ interface Run { run_id: string; source_id: string; mode: string | null; started_
   fallback_used: number | null; duration_sec: number | null; error: string | null }
 interface Health { overall: Status; generated_at_kst: string; schedule_note: string; sources: Src[]; runs: Run[];
   errors: { source_id: string; occurred_at: string; stage: string; url: string | null; http_status: number | null; error_class: string; message: string }[];
-  assessments: { assessment_id: string; assessed_at: string; model_version: string; input_quality: string; population: number; notes: string | null }[] }
+  assessments: { assessment_id: string; assessed_at: string; model_version: string; input_quality: string; population: number; notes: string | null }[];
+  feeds: FeedStatus[] }
 
 const RUN_KO: Record<string, string> = { success: "성공", no_change: "변경 없음", partial: "일부 성공", failed: "실패", skipped: "건너뜀(중복 실행)" };
 const t = (s: string | null) => s?.replace("T", " ").slice(0, 16) ?? null;
@@ -64,6 +66,8 @@ export default function Page() {
           </table>
         </div>
       </Card>
+
+      {h.feeds?.length > 0 && <div className="mt-4"><FeedTable feeds={h.feeds} /></div>}
 
       <div className="mt-4 grid gap-4 lg:grid-cols-2">
         <Card title="수집 오류 기록" sub="실제 발생한 오류와 HTTP 응답 코드만 표시">

@@ -21,9 +21,28 @@ export interface SourceHealth {
 export interface Alert {
   id: string; type: string; severity: "Urgent" | "High" | "Unknown"; label: string; cve: string | null;
   detail: string | null; at: string; atKst: string | null; rank?: number | null; grade?: Grade | null;
-  cvss?: number | null; epss?: number | null; title?: string | null; category: "vulnerability" | "system";
-  source?: string;
+  cvss?: number | null; epss?: number | null; title?: string | null;
+  category: "vulnerability" | "system" | "incident" | "human"; source?: string; event?: string;
 }
+
+export interface NewsArticle {
+  feed: string; kind: "media" | "agency" | "research"; title: string; url: string; summary: string | null;
+  publishedKst: string | null; tzAssumed: boolean; lang: string;
+}
+export interface IntelEvent {
+  id: string; title: string; importance: "주요" | "일반"; why: string[]; verification: string;
+  firstPublishedKst: string | null; lastPublishedKst: string | null; lastPublished: string | null; firstSeen: string;
+  state: "신규" | "업데이트" | null; articleCount: number; sourceCount: number; sources: string[]; korea: boolean;
+  incidentTypes: string[]; humanTypes: string[]; services: { name: string; group: string | null }[];
+  cves: { id: string; kev: boolean; tracked: boolean }[]; articles: NewsArticle[];
+}
+export interface FeedStatus {
+  feed_id: string; name: string; kind: string; lang: string; region: string; required: number; home: string | null;
+  status: "ok" | "stale" | "discontinued" | "unreachable" | "error" | "empty" | null; status_reason: string | null;
+  last_success_kst: string | null; newest_kst: string | null; item_count: number | null;
+  last_http_status: number | null; last_error: string | null; consecutive_failures: number | null;
+}
+export interface EventBundle { collected: boolean; taxonomy: string; note: string; feeds: FeedStatus[]; items: IntelEvent[] }
 
 export interface Summary {
   generated_at: string; generated_at_kst: string; overall: Status; sources: SourceHealth[];
@@ -38,6 +57,8 @@ export interface Summary {
     epss_previous_date: string | null; definition: string };
   trends: { labels: string[]; critical_by_nvd_published: number[]; kev_added: number[]; note: string };
   alerts: Alert[]; alertCounts: { urgent: number; high: number; system: number };
+  newsKpis: { incidents_24h: number | null; incidents_major_72h: number | null; human_7d: number | null };
+  topIncidents: Pick<IntelEvent, "id" | "title" | "importance" | "verification" | "lastPublishedKst" | "sourceCount" | "incidentTypes" | "korea" | "state">[];
   notice: string;
 }
 

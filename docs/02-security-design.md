@@ -13,7 +13,7 @@
 | 파일 실행·HTML 렌더링 없음 (Phase 1은 JSON/CSV만 처리) | — |
 | SQL Injection: 모든 값은 파라미터 바인딩 | 전 모듈 |
 
-알려진 한계: DNS 검증과 실제 연결 사이의 재해석(TOCTOU) 가능성. 허용목록이 고정된 공공기관 도메인이므로 위험은 낮으나 Phase 5(뉴스 피드 확장) 전에 연결된 소켓의 peer 주소 재검증을 추가한다.
+DNS 검증과 실제 연결 사이의 재해석(TOCTOU): Phase 5에서 연결된 소켓의 peer 주소를 다시 검사하도록 보완했다(`_PeerCheckedHTTPSConnection`, 테스트 `PeerCheckTests`). HTTP 프록시를 거치는 경우에는 peer가 프록시이므로 이 검사를 건너뛴다(GitHub Actions 기본 환경은 프록시 없음). 뉴스 피드는 별도 허용목록(`news_sources.json`의 호스트만)을 쓰며, 다른 호스트로의 리다이렉트는 따라가지 않는다.
 
 ## Secret 관리 (§30.3)
 - 유일한 비밀값: `NVD_API_KEY`(선택). 환경변수/GitHub Actions Secrets로만 주입, 로그 출력 없음.

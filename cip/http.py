@@ -2,7 +2,8 @@
 
 Controls (see docs/security.md):
 - HTTPS only, host allowlist, redirects re-validated against the allowlist.
-- Resolved addresses must be public (blocks SSRF to internal networks).
+- Resolved addresses must be public (blocks SSRF to internal networks), and the address the
+  socket actually connected to is checked again (closes the DNS re-resolution gap).
 - Response size cap and timeout per request.
 - Limited retries with exponential backoff + jitter on 429/5xx/network errors,
   honouring Retry-After.
@@ -11,6 +12,7 @@ Controls (see docs/security.md):
 """
 from __future__ import annotations
 
+import http.client
 import ipaddress
 import random
 import socket
@@ -95,6 +97,27 @@ class _SafeRedirect(urllib.request.HTTPRedirectHandler):
         return super().redirect_request(req, fp, code, msg, headers, newurl)
 
 
+class _PeerCheckedHTTPSConnection(http.client.HTTPSConnection):
+    """HTTPS connection that re-checks the connected peer address after DNS resolution.
+    validate_url() resolves the host first; the connection resolves again, and a DNS answer that
+    changed in between could point at an internal address. Checking getpeername() closes that gap.
+    TLS verification stays at the library default (verified)."""
+
+    def connect(self):
+        super().connect()
+        if getattr(self, "_tunnel_host", None):
+            return        # via an HTTP proxy the peer is the proxy; the proxy resolves the target
+        peer = self.sock.getpeername()[0]
+        if not _is_public_ip(peer):
+            self.sock.close()
+            raise UnsafeURLError(f"https://{self.host}", f"connected to non-public address: {peer}")
+
+
+class _PeerCheckedHTTPSHandler(urllib.request.HTTPSHandler):
+    def https_open(self, req):
+        return self.do_open(_PeerCheckedHTTPSConnection, req, context=self._context)
+
+
 @dataclass
 class HttpClient:
     user_agent: str
@@ -113,7 +136,8 @@ class HttpClient:
     def _open(self, req):
         if self.opener is not None:
             return self.opener(req, self.timeout)
-        op = urllib.request.build_opener(_SafeRedirect(self.allowed_hosts, self.resolver))
+        op = urllib.request.build_opener(_PeerCheckedHTTPSHandler(),
+                                         _SafeRedirect(self.allowed_hosts, self.resolver))
         return op.open(req, timeout=self.timeout)
 
     def get(self, url: str, headers: dict[str, str] | None = None, max_bytes: int | None = None) -> FetchResult:

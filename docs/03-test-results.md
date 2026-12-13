@@ -18,12 +18,12 @@
 | 10 | 예약 실행 누락 | `test_delayed_when_schedule_missed` | ✅ |
 | 11 | 중복 예약 실행 | `test_concurrent_run_blocked` + 실환경 동시 실행(아래) | ✅ |
 | 12 | DB 저장 실패 | `test_db_write_failure_rolls_back` | ✅ 페이지 단위 롤백 |
-| 13 | 악성 HTML | — | ⏳ Phase 5 (HTML 처리 없음) |
+| 13 | 악성 HTML | `test_unsafe_or_wrong_documents_refused`, `test_text_cleaning_defang_and_truncation` | ✅ ENTITY·HTML 문서 거부, 태그 제거, URL 무력화 |
 | 14 | 비정상 외부 URL | `test_rejects_*` (SSRF·스킴·포트·인증정보) | ✅ |
 | 15 | AI 분석 실패 | — | ⏳ Phase 8 |
 | 16 | 전일 비교 데이터 없음 | `test_backfill_missing_marks_note_not_failure`, `test_watchlist_partial_flag_and_unknown_delta` | ✅ 변화량 "미확인"(null) |
-| 17 | 뉴스 발행 중단 | 실측(Threatpost 2022-08-31) | ⏳ Phase 5 수집기 |
-| 18 | 피싱 소스 장애 | 소스 격리 테스트 `test_one_source_failing_does_not_stop_others` | 🟡 피싱 수집기는 Phase 5 |
+| 17 | 뉴스 발행 중단 | `test_partial_failure_stale_and_discontinued` + 실측(Threatpost·Motherboard → 「발행 중단 추정」) | ✅ |
+| 18 | 피싱 소스 장애 | 매체 단위 격리 `test_partial_failure_stale_and_discontinued`(404 → 실제 상태코드 기록, 나머지 계속) | 🟡 피싱 URL 피드는 미연동(docs/07 §5) |
 
 ## 2. 실데이터 검증 (실제 API 호출)
 
@@ -87,6 +87,21 @@ OVERALL: Healthy
 - 핵심기술 패턴 `ivanti:endpoint_manager*`가 Ivanti EPMM(모바일 관리)을 "네트워크 관리"로 오분류 → 패턴 수정(tech v2026-12-13.2), 회귀 테스트 추가. 재평가에서 `watchlist_exit_B (still tracked)` 변화로 정상 기록됨.
 - 변화 테이블에 `unchanged` 행이 실행마다 약 1만 건 저장되어 연 2,800만 행 증가가 예상됨 → 저장 제외(14,631행 정리). 이전 스냅샷 설명문 압축(250B → 96B/행), 90일 이후 주별 보관.
 
+## 3-1. Phase 5 — 침해사고·구성원 대상 위협 (2026-12-13)
+
+자동 테스트: `python -m unittest discover -s tests -t .` → **84 tests OK** (뉴스 13개, peer 주소 재검증 2개 추가).
+
+실데이터(실제 피드 17개 호출):
+
+| 항목 | 결과 |
+|---|---|
+| 첫 수집 | 17개 피드 모두 응답, 기사 330건 수집(400일 보존 기간 밖 20건 제외 → 310건 저장) |
+| 매체 상태 | 정상 15 · 발행 중단 추정 2 (Motherboard 최신 2025-04-28, Threatpost 최신 2022-08-31) |
+| 재수집 | 같은 피드로 다시 실행 → `no_change`, 기록 0건, 이벤트 재계산 0건 |
+| 분류 | 침해사고·구성원 대상 유형이 붙은 기사 142건, CVE 언급 21건 |
+| 사건 통합 | 이벤트 128개(침해사고 123 · 구성원 대상 10, 일부는 양쪽에 해당). 화면에는 최근 30일분 침해사고 118 · 구성원 대상 10. 예: NemesIIS 관련 6건(3개 매체) → 1개, GitHub 침해 3건(3개 매체) → 1개 |
+| 발견·수정한 오탐 | ① 다른 제품의 「Under Active Exploitation」 기사 2건이 한 사건으로 묶임 → 공통 공격 어휘를 불용어로 처리 ② 「조사기관」 속 「사기」가 사회공학으로 분류됨 → 국문 키워드 구체화. 둘 다 회귀 테스트 추가 |
+
 ## 4. 미해결 문제 / 사용자 조치 필요
 1. ~~DB 지속 저장 방식 결정~~ → **옵션 A 확정**(2026-12-13), 워크플로 반영. 실제 GitHub 환경 실행은 미검증.
 2. **GitHub 저장소 생성·공개 범위** (public/private) — 이 PC에 git 미설치. 저장소 생성 및 Actions 실행은 사용자 승인 후 진행.
@@ -97,7 +112,7 @@ OVERALL: Healthy
 3. **NVD API 키 발급**(무료, 이메일 필요) — 없으면 full 수집이 약 75초 더 소요될 뿐 기능상 문제 없음.
 4. 워크플로의 외부 Action 커밋 SHA 고정 — 배포 시점에 실제 SHA 확인 후 적용.
 5. CERT-EU·URLhaus API TLS 실패 — Actions 환경에서 재검증.
-6. URLhaus 공개 다운로드 410, Motherboard RSS 404, KrCERT KNVD RSS 404 — 대체 경로 조사(Phase 5).
+6. URLhaus 공개 다운로드 410(피싱/악성 URL 피드는 연동하지 않기로 함 — docs/07 §5). Motherboard는 태그 피드로 대체했으나 2025-04 이후 새 글이 없어 「발행 중단 추정」. KrCERT KNVD RSS 대신 KISA 보호나라 보안공지 RSS 사용.
 7. `cve_published`(CVE.org 최초 공개일) 미수집 — Phase 2.
 8. 3시간 주기 자동 운영 및 **7일 연속 운영 검증: 미수행** (배포 전).
 9. 데이터 보존 정책(비추적 CVE 정리) — Phase 2.

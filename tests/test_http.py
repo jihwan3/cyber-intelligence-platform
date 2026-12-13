@@ -70,5 +70,33 @@ class RetryTests(unittest.TestCase):
         self.assertIn("size limit", str(cm.exception))
 
 
+class PeerCheckTests(unittest.TestCase):
+    """The address the socket really connected to is checked, not only the earlier DNS answer."""
+
+    def conn_with_peer(self, addr):
+        from unittest import mock
+        from cip import http as h
+
+        class FakeSock:
+            closed = False
+            def getpeername(self): return (addr, 443)
+            def close(self): self.closed = True
+
+        c = h._PeerCheckedHTTPSConnection("services.nvd.nist.gov")
+        def fake_connect(self):
+            self.sock = FakeSock()
+        with mock.patch("http.client.HTTPSConnection.connect", fake_connect):
+            c.connect()
+        return c
+
+    def test_internal_peer_rejected_and_closed(self):
+        for addr in ("127.0.0.1", "10.0.0.5", "169.254.169.254", "::1"):
+            with self.assertRaises(UnsafeURLError):
+                self.conn_with_peer(addr)
+
+    def test_public_peer_allowed(self):
+        self.assertEqual(self.conn_with_peer("93.184.216.34").sock.getpeername()[0], "93.184.216.34")
+
+
 if __name__ == "__main__":
     unittest.main()

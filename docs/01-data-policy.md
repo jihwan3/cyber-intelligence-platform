@@ -60,6 +60,16 @@
 - 알 수 없는 신규 필드(예: `forensicTriage`)는 `extra_json`에 보존.
 - 버전별 신규 등재/삭제 CVE를 `kev_snapshots.added_cves/removed_cves`에 기록(최초 적재 시는 계산하지 않음).
 
+## 6-1. 보안 매체·관계기관 피드 (Phase 5, 비핵심 소스 `news`)
+- 대상: `config/news_sources.json`(17개). 허용목록은 이 파일의 피드 호스트로만 구성된다.
+- 저장 항목: 제목, 피드가 준 요약(태그 제거·최대 300자·URL 무력화), 발행일(UTC), 원래 날짜 문자열, 링크(추적 파라미터 제거). 기사 본문은 가져오지 않는다.
+- 시간대: 시간대 없는 날짜는 매체별 `naive_tz`로 해석하고 `tz_assumed=1`로 표시한다. 미래 날짜(+1일 초과)는 날짜 미확인으로 처리한다.
+- 매체 상태: 최신 글 기준 14일 초과 → 업데이트 지연, 180일 초과 → 발행 중단 추정, 404·410·DNS 실패 → 접속 불가, 그 외 실패 → 오류.
+- 실행 상태: 모든 매체 실패 → `failed`, 일부 실패 → `partial`, 새 기사·수정 없음 → `no_change`.
+- 분류 규칙(`config/intel_taxonomy.json`)의 버전이 바뀌면 저장된 기사를 모두 다시 분류하고 사건을 다시 묶는다.
+- 보존: 400일.
+- 세부 규칙은 [docs/07-incident-human-threat.md](07-incident-human-threat.md)를 따른다.
+
 ## 7. System Health 판정 기준 (소스별)
 | 상태 | 기준 |
 |---|---|
