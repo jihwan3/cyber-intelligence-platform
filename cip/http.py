@@ -61,9 +61,12 @@ class FetchResult:
 
 
 def _is_public_ip(addr: str) -> bool:
-    ip = ipaddress.ip_address(addr)
-    return not (ip.is_private or ip.is_loopback or ip.is_link_local or ip.is_multicast
-                or ip.is_reserved or ip.is_unspecified)
+    """True only for globally routable unicast addresses. `is_global` also rejects ranges that
+    `is_private` lets through, such as shared address space 100.64.0.0/10 (CGNAT)."""
+    ip = ipaddress.ip_address(addr.split("%", 1)[0])
+    if isinstance(ip, ipaddress.IPv6Address) and ip.ipv4_mapped is not None:
+        ip = ip.ipv4_mapped
+    return ip.is_global and not ip.is_multicast
 
 
 def validate_url(url: str, allowed_hosts: frozenset[str] = ALLOWED_HOSTS,
@@ -87,6 +90,11 @@ def validate_url(url: str, allowed_hosts: frozenset[str] = ALLOWED_HOSTS,
         raise UnsafeURLError(url, f"host resolves to non-public address: {addrs}")
 
 
+# Request headers that carry credentials. urllib copies request headers onto a redirect, so
+# these are dropped whenever a redirect leaves the original host.
+SENSITIVE_HEADERS = frozenset({"apikey", "authorization", "cookie", "proxy-authorization"})
+
+
 class _SafeRedirect(urllib.request.HTTPRedirectHandler):
     def __init__(self, allowed_hosts, resolver):
         self.allowed_hosts = allowed_hosts
@@ -94,7 +102,16 @@ class _SafeRedirect(urllib.request.HTTPRedirectHandler):
 
     def redirect_request(self, req, fp, code, msg, headers, newurl):
         validate_url(newurl, self.allowed_hosts, self.resolver)
-        return super().redirect_request(req, fp, code, msg, headers, newurl)
+        new = super().redirect_request(req, fp, code, msg, headers, newurl)
+        if new is not None and (urllib.parse.urlsplit(newurl).hostname or "").lower() != (req.host or "").split(":")[0].lower():
+            strip_sensitive_headers(new)
+        return new
+
+
+def strip_sensitive_headers(req: urllib.request.Request) -> None:
+    for store in (req.headers, req.unredirected_hdrs):
+        for k in [k for k in store if k.lower() in SENSITIVE_HEADERS]:
+            del store[k]
 
 
 class _PeerCheckedHTTPSConnection(http.client.HTTPSConnection):

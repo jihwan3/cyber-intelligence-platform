@@ -21,16 +21,16 @@ on:
         type: boolean
         default: false
 
-permissions:
-  contents: write               # upload release assets
-  actions: write                # keepalive: re-enable this workflow (see last step)
+# Least privilege: nothing by default; each job asks for what it needs.
+permissions: {}
 
 concurrency:                    # exactly one writer at a time
   group: cip-collect
   cancel-in-progress: false
 
+# GH_TOKEN is NOT set workflow-wide. It is passed only to the steps that call `gh`, and the
+# web build (third-party npm code) runs in a separate job whose token can only read.
 env:
-  GH_TOKEN: ${{ github.token }}
   GH_REPO: ${{ github.repository }}
   STORE_TAG: data-store
 
@@ -38,6 +38,9 @@ jobs:
   collect:
     runs-on: ubuntu-latest
     timeout-minutes: 40
+    permissions:
+      contents: write           # upload release assets
+      actions: write            # keepalive: re-enable this workflow (see last step)
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
@@ -53,6 +56,7 @@ jobs:
       # with an explicit bootstrap, so an outage can never silently replace good data.
       - name: Restore DB from release asset
         env:
+          GH_TOKEN: ${{ github.token }}
           BOOTSTRAP: ${{ github.event.inputs.bootstrap }}
         run: |
           mkdir -p data restore
@@ -87,6 +91,8 @@ jobs:
           fi
 
       - name: Persist DB (rotate one backup)
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           python -m cip snapshot out/cip.db
           gzip -9 -c out/cip.db > out/cip.db.gz
@@ -103,21 +109,54 @@ jobs:
           path: data/export/
           retention-days: 7
 
-      # ---- Web UI (static export -> GitHub Pages). Built from this run's data bundle,
-      # also when a collector failed, so the site shows the failure instead of stale "Healthy".
+      # GitHub disables scheduled workflows in public repos after 60 days without
+      # repository activity. Release uploads are not commits, so re-enable explicitly.
+      - name: Keepalive (prevent 60-day auto-disable)
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api -X PUT "repos/${{ github.repository }}/actions/workflows/collect.yml/enable"
+
+      # ---- Web data bundle, handed to the build job. Published also when a collector
+      # failed, so the site shows the failure instead of stale "Healthy".
       - name: Check web data bundle
         id: site
         run: |
           if [ -f web/public/data/summary.json ]; then echo "ok=true" >> "$GITHUB_OUTPUT";
           else echo "::warning::web data bundle missing; Pages not updated"; echo "ok=false" >> "$GITHUB_OUTPUT"; fi
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce  # v7.2.0
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
         if: steps.site.outputs.ok == 'true'
+        with:
+          name: site-data
+          path: web/public/data/
+          retention-days: 1
+
+    outputs:
+      site: ${{ steps.site.outputs.ok }}
+      collect_outcome: ${{ steps.collect.outcome }}
+
+  # Third-party npm packages run here, isolated from the write-capable token above.
+  build:
+    needs: collect
+    if: always() && needs.collect.outputs.site == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333  # v8.0.2
+        with:
+          name: site-data
+          path: web/public/data
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce  # v7.2.0
         with:
           node-version: "24"
           cache: npm
           cache-dependency-path: web/package-lock.json
       - name: Build web
-        if: steps.site.outputs.ok == 'true'
         working-directory: web
         env:
           NEXT_PUBLIC_BASE_PATH: /${{ github.event.repository.name }}
@@ -126,25 +165,14 @@ jobs:
           npm ci --no-audit --no-fund
           npm run build
       - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9  # v5.0.0
-        if: steps.site.outputs.ok == 'true'
         with:
           path: web/out
 
-      # GitHub disables scheduled workflows in public repos after 60 days without
-      # repository activity. Release uploads are not commits, so re-enable explicitly.
-      - name: Keepalive (prevent 60-day auto-disable)
-        continue-on-error: true
-        run: gh api -X PUT "repos/${{ github.repository }}/actions/workflows/collect.yml/enable"
-
-    outputs:
-      site: ${{ steps.site.outputs.ok }}
-      collect_outcome: ${{ steps.collect.outcome }}
-
   deploy:
-    needs: collect
+    needs: build
     # Deploy whenever a site was built, including runs where a collector failed; the run is
     # still marked failed afterwards by the report job.
-    if: always() && needs.collect.outputs.site == 'true'
+    if: always() && needs.build.result == 'success'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
@@ -158,7 +186,7 @@ jobs:
         uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346  # v5.0.1
 
   report:
-    needs: [collect, deploy]
+    needs: [collect, build, deploy]
     if: always()
     runs-on: ubuntu-latest
     permissions: {}

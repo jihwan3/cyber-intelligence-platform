@@ -22,6 +22,12 @@ class ValidateUrlTests(unittest.TestCase):
             with self.assertRaises(UnsafeURLError, msg=addr):
                 validate_url(NVD, resolver=lambda h, a=addr: [a])
 
+    def test_rejects_non_global_special_ranges(self):
+        # CGNAT shared space, benchmarking, documentation, IPv4-mapped loopback, IPv6 ULA
+        for addr in ("100.64.0.1", "198.18.0.1", "192.0.2.10", "::ffff:127.0.0.1", "fd00::1", "fe80::1%eth0"):
+            with self.assertRaises(UnsafeURLError, msg=addr):
+                validate_url(NVD, resolver=lambda h, a=addr: [a])
+
     def test_rejects_credentials_and_ports(self):
         with self.assertRaises(UnsafeURLError):
             validate_url("https://user:pw@services.nvd.nist.gov/", resolver=PUBLIC)
@@ -68,6 +74,27 @@ class RetryTests(unittest.TestCase):
         with self.assertRaises(FetchError) as cm:
             client(r).get(NVD, max_bytes=1024)
         self.assertIn("size limit", str(cm.exception))
+
+
+class RedirectCredentialTests(unittest.TestCase):
+    """The NVD API key must not follow a redirect to a different (even allowlisted) host."""
+
+    def redirect(self, newurl):
+        import email.message
+        import urllib.request
+        from cip.http import _SafeRedirect
+        req = urllib.request.Request(NVD, headers={"apiKey": "secret-key", "User-Agent": "t"})
+        return _SafeRedirect(frozenset({"services.nvd.nist.gov", "raw.githubusercontent.com"}), PUBLIC) \
+            .redirect_request(req, None, 302, "Found", email.message.Message(), newurl)
+
+    def test_key_dropped_on_cross_host_redirect(self):
+        new = self.redirect("https://raw.githubusercontent.com/x")
+        self.assertNotIn("apikey", {k.lower() for k, _ in new.header_items()})
+        self.assertEqual(new.get_header("User-agent"), "t")
+
+    def test_key_kept_on_same_host_redirect(self):
+        new = self.redirect("https://services.nvd.nist.gov/rest/json/cves/2.0?page=2")
+        self.assertEqual(dict(new.header_items()).get("Apikey"), "secret-key")
 
 
 class PeerCheckTests(unittest.TestCase):
