@@ -23,6 +23,9 @@ export default function Page() {
         <Card title="수집 일정" sub=".github/workflows/collect.yml">
           <p className="text-sm text-ink-2">3시간 간격(KST 00:30·03:30·06:30·09:30·12:30·15:30·18:30·21:30) GitHub Actions로 실행됩니다. 예약 실행은 GitHub 사정으로 지연될 수 있습니다.</p>
         </Card>
+        <Card title="구성원 보안 안내 조직 정보" sub="브라우저에 저장">
+          <p className="text-sm text-ink-2">회사명·담당 조직·연락처·신고 채널은 「구성원 보안 안내」 화면에서 입력합니다. 이 브라우저에만 저장되며 안내문에만 쓰입니다. 백업 파일(JSON)로 다른 브라우저에 옮길 수 있습니다.</p>
+        </Card>
         <Card title="화면 테마" sub="브라우저에 저장">
           <p className="text-sm text-ink-2">상단의 「라이트 모드 / 다크 모드」 버튼으로 전환합니다. 선택은 이 브라우저에만 저장됩니다.</p>
         </Card>

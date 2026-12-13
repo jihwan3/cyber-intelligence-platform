@@ -17,7 +17,7 @@ import shutil
 from datetime import timedelta
 from pathlib import Path
 
-from . import export, health
+from . import advisory, export, health
 from .config import KST
 from .db import iso, parse_iso, utcnow
 from .risk import GRADE_DEADLINE, TIER_LABEL
@@ -380,7 +380,7 @@ def write_site(con, site_dir: Path) -> dict:
             "high": sum(1 for a in al if a["severity"] == "High"),
             "system": sum(1 for a in al if a["category"] == "system")},
         "notice": rr.get("notice"),
-        "phases": {"advisory": "Phase 6", "brief": "Phase 7",
+        "phases": {"brief": "Phase 7",
                    "insight": "Phase 7", "analytics": "Phase 8"},
     }
     _dump(tmp / "summary.json", summary)
@@ -392,6 +392,8 @@ def write_site(con, site_dir: Path) -> dict:
                          "피해 규모·유출 건수 등은 원문 확인이 필요합니다. 플랫폼은 보도 내용을 검증하지 않습니다."}
     _dump(tmp / "incidents.json", {**news_meta, "items": inc})
     _dump(tmp / "human.json", {**news_meta, "items": hum})
+    adv = advisory.bundle(con, _labels()) | {"collected": _news_ran(con)}
+    _dump(tmp / "advisories.json", adv)
     related = news_by_cve(con)
     for it in items:
         d = cve_detail(con, it["id"], run, aliases)

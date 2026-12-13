@@ -44,6 +44,9 @@ class SiteBundleTests(unittest.TestCase):
         self.assertFalse(load("incidents.json")["collected"])
         self.assertEqual(load("human.json")["items"], [])
         self.assertIsNone(d["news"])
+        adv = load("advisories.json")
+        self.assertEqual((adv["collected"], adv["items"]), (False, []))
+        self.assertEqual(adv["counts"]["Emergency Alert"], 0)
 
     def test_alerts_from_real_changes_only_and_deduplicated(self):
         con = memdb()

@@ -2,7 +2,7 @@
 
 **Collect · Validate · Analyze · Act** — Data-driven Cyber Threat Intelligence & Executive Decision Support
 
-현재 단계: **Phase 1~2 완료 · Phase 4 웹 UI와 Phase 5 침해사고·구성원 대상 위협 1차 구현 · GitHub Actions/Pages로 3시간마다 자동 운영 중.**
+현재 단계: **Phase 1~2 완료 · Phase 4 웹 UI, Phase 5 침해사고·구성원 대상 위협, Phase 6 구성원 보안 안내 1차 구현 · GitHub Actions/Pages로 3시간마다 자동 운영 중.**
 사이트: https://jihwan3.github.io/cyber-intelligence-platform/ · 7일 연속 운영 검증은 아직 없음(운영 기록 확보 후 판정).
 
 웹 UI (요구사항: Node.js 20.9+):
@@ -41,10 +41,11 @@ python -m unittest discover -s tests -t .
 | `cip/risk.py` | CIP-RPM 1.0: 모집단·Tier·등급·결정적 순위·변화 탐지·보존 |
 | `cip/health.py` | System Health 판정 |
 | `cip/export.py` | `data/export/*.json` (risk_ranking, watchlist_a, kev_recent, health) |
-| `cip/site.py` | 웹 UI 데이터 번들 `web/public/data` (summary, vulns, alerts, health, incidents, human, cve/*.json) |
-| `web/` | Next.js 정적 웹 UI (14개 메뉴, 9개 실데이터 화면) |
-| `config/` | 핵심기술 목록, 별칭, 위험 정책, 수집 매체(`news_sources.json`), 분류 규칙(`intel_taxonomy.json`) |
-| `tests/` | 단위 테스트 + §34 장애 시나리오 (84개) |
+| `cip/advisory.py` | 구성원 보안 안내 후보·안내 등급 제안 (긴급 경보는 자동 부여 안 함) |
+| `cip/site.py` | 웹 UI 데이터 번들 `web/public/data` (summary, vulns, alerts, health, incidents, human, advisories, cve/*.json) |
+| `web/` | Next.js 정적 웹 UI (14개 메뉴, 10개 실데이터 화면) |
+| `config/` | 핵심기술 목록, 별칭, 위험 정책, 수집 매체(`news_sources.json`), 분류 규칙(`intel_taxonomy.json`), 안내문 템플릿(`advisory_playbooks.json`) |
+| `tests/` | 단위 테스트 + §34 장애 시나리오 (89개) |
 | `.github/workflows/collect.yml` | 3시간 주기 수집 + Release 자산 저장(옵션 A) + GitHub Pages 배포 |
 
 ## 문서
@@ -56,6 +57,7 @@ python -m unittest discover -s tests -t .
 - [배포·운영 가이드](docs/05-deployment.md)
 - [웹 UI (Phase 4)](docs/06-web-ui.md)
 - [침해사고·구성원 대상 위협 (Phase 5)](docs/07-incident-human-threat.md)
+- [구성원 보안 안내 (Phase 6)](docs/08-employee-advisory.md)
 
 ## 데이터 출처 및 라이선스
 - NIST NVD — 미국 정부 공개 데이터. *This product uses data from the NVD API but is not endorsed or certified by the NVD.*

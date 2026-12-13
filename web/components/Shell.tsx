@@ -21,7 +21,7 @@ const NAV: { group: string; items: Item[] }[] = [
     { href: "/human-threat/", label: "구성원 대상 위협", en: "Human Threat" },
   ] },
   { group: "Response", items: [
-    { href: "/advisory/", label: "구성원 보안 안내", en: "Employee Advisory", phase: "P6" },
+    { href: "/advisory/", label: "구성원 보안 안내", en: "Employee Advisory" },
     { href: "/brief/", label: "경영진 브리핑", en: "Executive Brief", phase: "P7" },
     { href: "/insight/", label: "관리 과제", en: "Management Insight", phase: "P7" },
   ] },

@@ -132,7 +132,7 @@ Phase 1 구현(실제 테이블): `intelligence_sources`, `collection_runs`, `co
 | 3 Automated Ops & System Health | 🟡 일부 — GitHub Actions 3시간 주기 운영·Release 저장·Pages 배포 검증(2026-12-13), **7일 연속 운영 미검증** |
 | 4 Web Dashboard | 🟡 1차 구현 — 대시보드·경보·취약점 A/B/C·CVE 상세·System Health·설정 화면을 실데이터로 연결, 나머지 메뉴는 「준비 중(Phase N)」으로 표시. GitHub Pages 배포 검증 (docs/06-web-ui.md) |
 | 5 Incident & Human Threat | 🟡 1차 구현 — 피드 17개 수집·매체 상태 판정·규칙 기반 분류·사건 통합·웹 화면. 피해 규모 등 세부 필드와 피싱 URL 피드는 미구현 (docs/07-incident-human-threat.md) |
-| 6 Employee Security Advisory | ⏳ 미착수 |
+| 6 Employee Security Advisory | 🟡 1차 구현 — 안내 후보·등급 제안, 9가지 안내문 생성·편집·복사·버전·검토 상태(브라우저 저장). PDF·이미지 카드 내보내기 미구현 (docs/08-employee-advisory.md) |
 | 7 Executive Intelligence (CIB) | ⏳ 미착수 |
 | 8 Advanced | ⏳ 미착수 |
 
