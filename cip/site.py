@@ -442,7 +442,7 @@ def write_site(con, site_dir: Path) -> dict:
             "system": sum(1 for a in al if a["category"] == "system")},
         "notice": rr.get("notice"),
         "phases": {
-                   "analytics": "Phase 8"},
+                   },
     }
     _dump(tmp / "summary.json", summary)
     _dump(tmp / "vulns.json", {"assessment_id": run["assessment_id"] if run else None, "items": items})
@@ -456,6 +456,8 @@ def write_site(con, site_dir: Path) -> dict:
     adv = advisory.bundle(con, _labels()) | {"collected": _news_ran(con)}
     _dump(tmp / "advisories.json", adv)
     write_reports(con, tmp)
+    from . import analytics
+    _dump(tmp / "analytics.json", analytics.bundle(con, _labels()))
     related = news_by_cve(con)
     for it in items:
         d = cve_detail(con, it["id"], run, aliases)

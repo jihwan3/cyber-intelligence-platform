@@ -27,7 +27,7 @@ const NAV: { group: string; items: Item[] }[] = [
   ] },
   { group: "Knowledge", items: [
     { href: "/archive/", label: "인텔리전스 아카이브", en: "Archive" },
-    { href: "/analytics/", label: "위협 분석", en: "Threat Analytics", phase: "P8" },
+    { href: "/analytics/", label: "위협 분석", en: "Threat Analytics" },
   ] },
   { group: "Operations", items: [
     { href: "/health/", label: "시스템 상태", en: "System Health" },

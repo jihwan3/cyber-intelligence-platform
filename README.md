@@ -2,7 +2,7 @@
 
 **Collect · Validate · Analyze · Act** — Data-driven Cyber Threat Intelligence & Executive Decision Support
 
-현재 단계: **Phase 1~2 완료 · Phase 4 웹 UI, Phase 5 침해사고·구성원 대상 위협, Phase 6 구성원 보안 안내, Phase 7 경영진 브리핑·관리 과제·아카이브 1차 구현 · GitHub Actions/Pages로 3시간마다 자동 운영 중.**
+현재 단계: **Phase 1~2 완료 · Phase 4 웹 UI, Phase 5 침해사고·구성원 대상 위협, Phase 6 구성원 보안 안내, Phase 7 경영진 브리핑·관리 과제·아카이브, Phase 8 위협 분석(장기 통계) 구현 · GitHub Actions/Pages로 3시간마다 자동 운영 중.**
 사이트: https://jihwan3.github.io/cyber-intelligence-platform/ · 7일 연속 운영 검증은 아직 없음(운영 기록 확보 후 판정).
 
 웹 UI (요구사항: Node.js 20.9+):
@@ -41,6 +41,7 @@ python -m unittest discover -s tests -t .
 | `cip/risk.py` | CIP-RPM 1.0: 모집단·Tier·등급·결정적 순위·변화 탐지·보존 |
 | `cip/health.py` | System Health 판정 |
 | `cip/export.py` | `data/export/*.json` (risk_ranking, watchlist_a, kev_recent, health) |
+| `cip/analytics.py` | 위협 분석 장기 통계 (수집 범위·표본 한계 포함) |
 | `cip/executive.py` | CYBER INTELLIGENCE BRIEF·관리 과제 생성과 일 1회 발행 |
 | `cip/advisory.py` | 구성원 보안 안내 후보·안내 등급 제안 (긴급 경보는 자동 부여 안 함) |
 | `cip/site.py` | 웹 UI 데이터 번들 `web/public/data` (summary, vulns, alerts, health, incidents, human, advisories, cve/*.json) |
@@ -60,6 +61,7 @@ python -m unittest discover -s tests -t .
 - [침해사고·구성원 대상 위협 (Phase 5)](docs/07-incident-human-threat.md)
 - [구성원 보안 안내 (Phase 6)](docs/08-employee-advisory.md)
 - [경영진 브리핑·관리 과제·아카이브 (Phase 7)](docs/09-executive-intelligence.md)
+- [위협 분석 (Phase 8)](docs/10-threat-analytics.md)
 
 ## 데이터 출처 및 라이선스
 - NIST NVD — 미국 정부 공개 데이터. *This product uses data from the NVD API but is not endorsed or certified by the NVD.*

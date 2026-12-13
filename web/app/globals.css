@@ -17,6 +17,7 @@
   --accent: #338ced;
   --accent-wash: rgba(51, 140, 237, 0.14);
   --series: #338ced;
+  --series-2: #e76624;
   --grid: #263043;
   --axis: #3a4559;
   --up: #53c556;
@@ -41,6 +42,7 @@
   --accent: #257de0;
   --accent-wash: rgba(37, 125, 224, 0.1);
   --series: #257de0;
+  --series-2: #f47230;
   --grid: #e7e9ee;
   --axis: #c2c7d0;
   --up: #006c10;
