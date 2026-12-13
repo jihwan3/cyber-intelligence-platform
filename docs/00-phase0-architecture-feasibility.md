@@ -134,7 +134,7 @@ Phase 1 구현(실제 테이블): `intelligence_sources`, `collection_runs`, `co
 | 5 Incident & Human Threat | 🟡 1차 구현 — 피드 17개 수집·매체 상태 판정·규칙 기반 분류·사건 통합·웹 화면. 피해 규모 등 세부 필드와 피싱 URL 피드는 미구현 (docs/07-incident-human-threat.md) |
 | 6 Employee Security Advisory | 🟡 1차 구현 — 안내 후보·등급 제안, 9가지 안내문 생성·편집·복사·버전·검토 상태(브라우저 저장). PDF·이미지 카드 내보내기 미구현 (docs/08-employee-advisory.md) |
 | 7 Executive Intelligence (CIB) | 🟡 1차 구현 — 일일 브리핑 12개 섹션(06:30 KST 이후 첫 실행에서 발행), 관리 과제(근거 부족 시 미생성), 아카이브 검색. 정시 발행률은 운영 기록 확보 후 평가 (docs/09-executive-intelligence.md) |
-| 8 Advanced | 🟡 일부 구현 — 장기 통계(Threat Analytics) 구현. AI 심층 분석·LinkedIn 초안·고급 위험 평가·설정 고도화는 미구현(유료 API 승인 필요 등, docs/10-threat-analytics.md) |
+| 8 Advanced | 🟡 일부 구현 — 장기 통계(Threat Analytics) 구현. AI 심층 분석·LinkedIn 초안은 0원 운영 유지 결정(2026-12-13)으로 미구현, 고급 위험 평가·설정 고도화 미구현 (docs/10-threat-analytics.md) |
 
 ## 9. 개발 완료 검수 기준
 
