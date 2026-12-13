@@ -56,7 +56,7 @@ export default function Page() {
   return (
     <>
       {header}
-      <div className="rounded-xl border border-line bg-surface p-4">
+      <div className="card rounded-2xl border border-line bg-surface p-4">
         <h2 className="text-sm font-semibold text-ink">수집 범위와 표본의 한계</h2>
         <ul className="mt-2 space-y-1 text-xs text-ink-2">{a.limits.map((l) => <li key={l}>• {l}</li>)}</ul>
         <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-ink-2 tnum">

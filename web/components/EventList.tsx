@@ -58,7 +58,7 @@ export default function EventList({ file, kind }: { file: "incidents.json" | "hu
 
   return (
     <div className="grid gap-4">
-      <div className="rounded-xl border border-line bg-surface">
+      <div className="card rounded-2xl border border-line bg-surface">
         <div className="flex flex-wrap items-center gap-2 border-b border-line p-3">
           <input aria-label="검색" value={q} onChange={(e) => setQ(e.target.value)} placeholder="제목·CVE·서비스 검색"
             className={`${sel} min-w-0 flex-1 sm:max-w-xs`} />

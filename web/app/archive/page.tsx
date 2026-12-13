@@ -34,7 +34,7 @@ export default function Page() {
     <>
       <PageHeader title="인텔리전스 아카이브" en="Intelligence Archive"
         desc="발행된 브리핑·관리 과제와 수집한 사건, KEV 등재, 긴급 경보, 수집 이력을 기간·키워드로 찾습니다. 취약점별 상세 이력(EPSS 일별 점수·CVSS 변경·순위 변화)은 각 CVE 상세 화면에 있습니다." />
-      <div className="rounded-xl border border-line bg-surface">
+      <div className="card rounded-2xl border border-line bg-surface">
         <div className="flex flex-wrap gap-1 border-b border-line p-2" role="tablist">
           {tabs.map(([k, l, n]) => (
             <button key={k} role="tab" aria-selected={tab === k} onClick={() => setTab(k)}

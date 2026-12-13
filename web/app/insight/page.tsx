@@ -13,7 +13,7 @@ const List = ({ xs }: { xs: string[] }) => <ul className="list-disc space-y-0.5 
 
 function Item({ it }: { it: InsightItem }) {
   return (
-    <article className="rounded-xl border border-line bg-surface p-4">
+    <article className="card rounded-2xl border border-line bg-surface p-4">
       <div className="flex flex-wrap items-center gap-2">
         <Badge tone={it.priority === 1 ? "urgent" : "high"}>우선순위 {it.priority}</Badge>
         <span className="text-xs text-ink-2">{it.area}</span>
@@ -84,7 +84,7 @@ function Content() {
       {header}
       <p className="mb-4 text-xs text-ink-2">기준일 {d.date} · 최근 {d.windowDays}일 이벤트 {d.basis.events}건 · KEV 신규 등재 {d.basis.kevAdded}건 검토</p>
       {d.items.length === 0 ? <Empty>{d.noneReason}</Empty> : <div className="grid gap-4">{d.items.map((it) => <Item key={it.key} it={it} />)}</div>}
-      <div className="mt-4 rounded-xl border border-line bg-surface p-4 text-xs text-ink-2">
+      <div className="mt-4 card rounded-2xl border border-line bg-surface p-4 text-xs text-ink-2">
         <b className="text-ink">검토한 영역별 근거 수</b>
         <div className="mt-1 flex flex-wrap gap-x-4 gap-y-1 tnum">{Object.entries(d.considered).map(([k, n]) => <span key={k}>{THEME_KO[k] ?? k} {n}</span>)}</div>
         <p className="mt-2">{d.disclaimer} {ROLE_NOTE}</p>

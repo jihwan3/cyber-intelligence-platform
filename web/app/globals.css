@@ -2,23 +2,24 @@
 
 /* CIP design tokens. Dark is the default; light is selected via [data-theme="light"].
    Status colors are fixed (never themed) and always paired with an icon + text label.
-   Chart series blue validated (dataviz validator) on both surfaces. */
+   Chart series blue/orange validated (dataviz validator) on both surfaces — unchanged. */
 :root {
   color-scheme: dark;
-  --page: #0b0f17;
-  --surface: #121826;
-  --surface-2: #18202f;
-  --surface-3: #202a3c;
-  --border: rgba(255, 255, 255, 0.08);
-  --border-strong: rgba(255, 255, 255, 0.16);
+  --page: #070b13;
+  --surface: #0e1420;
+  --surface-2: #151d2c;
+  --surface-3: #1d2738;
+  --border: rgba(148, 163, 184, 0.12);
+  --border-strong: rgba(148, 163, 184, 0.24);
   --text: #e8ecf3;
-  --text-2: #9aa4b5;
-  --text-3: #6f7a8d;
+  --text-2: #9ba5b7;
+  --text-3: #707b8f;
   --accent: #338ced;
+  --accent-2: #2cc5d9;
   --accent-wash: rgba(51, 140, 237, 0.14);
   --series: #338ced;
   --series-2: #e76624;
-  --grid: #263043;
+  --grid: #222c3e;
   --axis: #3a4559;
   --up: #53c556;
   --s-emergency: #dc3c3d;
@@ -27,26 +28,37 @@
   --s-healthy: #0aac23;
   --s-info: #338ced;
   --s-unknown: #8a94a6;
+  --shadow-card: inset 0 1px 0 rgba(255, 255, 255, 0.035), 0 10px 30px -18px rgba(0, 0, 0, 0.8);
+  --shadow-lift: inset 0 1px 0 rgba(255, 255, 255, 0.05), 0 18px 40px -20px rgba(0, 0, 0, 0.9);
+  --glow-1: rgba(51, 140, 237, 0.13);
+  --glow-2: rgba(44, 197, 217, 0.06);
+  --sidebar: #0a0f19;
 }
 :root[data-theme="light"] {
   color-scheme: light;
-  --page: #f4f6f9;
+  --page: #f3f5f9;
   --surface: #ffffff;
-  --surface-2: #f2f4f8;
-  --surface-3: #e8ecf2;
-  --border: rgba(11, 11, 11, 0.1);
-  --border-strong: rgba(11, 11, 11, 0.2);
-  --text: #151a23;
-  --text-2: #5b6575;
-  --text-3: #7d8696;
+  --surface-2: #f3f5f9;
+  --surface-3: #e7ebf2;
+  --border: rgba(15, 23, 42, 0.09);
+  --border-strong: rgba(15, 23, 42, 0.18);
+  --text: #131924;
+  --text-2: #586273;
+  --text-3: #7a8494;
   --accent: #257de0;
-  --accent-wash: rgba(37, 125, 224, 0.1);
+  --accent-2: #0e9fb5;
+  --accent-wash: rgba(37, 125, 224, 0.09);
   --series: #257de0;
   --series-2: #f47230;
   --grid: #e7e9ee;
   --axis: #c2c7d0;
   --up: #006c10;
   --s-info: #257de0;
+  --shadow-card: 0 1px 2px rgba(15, 23, 42, 0.04), 0 6px 20px -12px rgba(15, 23, 42, 0.12);
+  --shadow-lift: 0 2px 4px rgba(15, 23, 42, 0.05), 0 16px 32px -16px rgba(15, 23, 42, 0.2);
+  --glow-1: rgba(37, 125, 224, 0.08);
+  --glow-2: rgba(14, 159, 181, 0.05);
+  --sidebar: #ffffff;
 }
 
 @theme inline {
@@ -54,19 +66,55 @@
   --color-surface: var(--surface);
   --color-surface-2: var(--surface-2);
   --color-surface-3: var(--surface-3);
+  --color-sidebar: var(--sidebar);
   --color-line: var(--border);
   --color-line-strong: var(--border-strong);
   --color-ink: var(--text);
   --color-ink-2: var(--text-2);
   --color-ink-3: var(--text-3);
   --color-accent: var(--accent);
+  --color-accent-2: var(--accent-2);
   --color-accent-wash: var(--accent-wash);
-  --font-sans: system-ui, -apple-system, "Segoe UI", "Malgun Gothic", "Apple SD Gothic Neo", sans-serif;
+  --font-sans: "Pretendard Variable", Pretendard, "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system,
+    "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+  --font-mono: "Cascadia Code", "JetBrains Mono", "SF Mono", Consolas, ui-monospace, monospace;
 }
 
 html, body { background: var(--page); color: var(--text); }
-body { font-family: var(--font-sans); -webkit-font-smoothing: antialiased; }
+body {
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+  letter-spacing: -0.005em;
+  /* Soft ambient glow behind the content; purely decorative. */
+  background-image:
+    radial-gradient(1200px 600px at 85% -10%, var(--glow-1), transparent 60%),
+    radial-gradient(900px 500px at 10% 0%, var(--glow-2), transparent 55%);
+  background-attachment: fixed;
+}
 .tnum { font-variant-numeric: tabular-nums; }
 a { color: inherit; }
-:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 4px; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 6px; }
+::selection { background: var(--accent-wash); }
+
+/* Card surface: depth via shadow, not heavier borders. */
+.card { box-shadow: var(--shadow-card); }
+
+/* Brand gradient text (logo only). */
+.brand-gradient {
+  background: linear-gradient(90deg, var(--accent), var(--accent-2));
+  -webkit-background-clip: text; background-clip: text; color: transparent;
+}
+
+/* Thin, quiet scrollbars. */
+* { scrollbar-width: thin; scrollbar-color: var(--border-strong) transparent; }
+*::-webkit-scrollbar { width: 8px; height: 8px; }
+*::-webkit-scrollbar-thumb { background: var(--border-strong); border-radius: 8px; }
+
+/* Tables: quieter header row everywhere. */
+thead th { font-weight: 600; letter-spacing: 0.01em; }
+
+/* Form controls inherit the refined surface. */
+select, input[type="date"], input[type="search"], input[type="text"] { accent-color: var(--accent); }
+
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }

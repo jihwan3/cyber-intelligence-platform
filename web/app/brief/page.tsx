@@ -11,7 +11,7 @@ const dt = (s: string | null | undefined) => (s ? s.slice(0, 16).replace("T", " 
 
 function Section({ n, title, en, children }: { n: number; title: string; en: string; children: ReactNode }) {
   return (
-    <section className="rounded-xl border border-line bg-surface p-4 break-inside-avoid" aria-labelledby={`s${n}`}>
+    <section className="card rounded-2xl border border-line bg-surface p-4 break-inside-avoid" aria-labelledby={`s${n}`}>
       <h2 id={`s${n}`} className="mb-3 flex flex-wrap items-baseline gap-2">
         <span className="font-mono text-xs text-ink-3">{String(n).padStart(2, "0")}</span>
         <span className="text-base font-semibold text-ink">{title}</span>
@@ -91,7 +91,7 @@ function Content() {
   return (
     <>
       {header}
-      <div className="mb-4 rounded-xl border border-line bg-surface p-4">
+      <div className="mb-4 card rounded-2xl border border-line bg-surface p-4">
         <div className="text-lg font-semibold tracking-wide text-ink">{b.name}</div>
         <div className="text-sm text-ink-2">{b.tagline} · <span className="text-ink-3">{b.motto}</span></div>
         <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-ink-2 tnum">

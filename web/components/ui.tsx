@@ -25,7 +25,11 @@ function Icon({ tone }: { tone: Tone }) {
 
 export function Badge({ tone, children, title }: { tone: Tone; children: ReactNode; title?: string }) {
   return (
-    <span title={title} className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-md border border-line bg-surface-2 px-1.5 py-0.5 text-xs font-medium text-ink">
+    <span title={title} className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border px-2 py-0.5 text-xs font-medium text-ink"
+      style={{
+        background: `color-mix(in srgb, ${TONE_VAR[tone]} 11%, var(--surface))`,
+        borderColor: `color-mix(in srgb, ${TONE_VAR[tone]} 32%, transparent)`,
+      }}>
       <Icon tone={tone} />{children}
     </span>
   );
@@ -57,7 +61,7 @@ export function WatchlistTags({ wl, compact }: { wl: string[]; compact?: boolean
   return (
     <span className="inline-flex flex-wrap gap-1">
       {wl.map((w) => (
-        <span key={w} title={WL[w]} className="rounded border border-line-strong px-1 text-[11px] font-semibold text-ink-2">
+        <span key={w} title={WL[w]} className="rounded-md border border-line-strong bg-surface-2 px-1.5 text-[11px] font-semibold text-ink-2">
           {compact ? w : WL[w]}
         </span>
       ))}
@@ -74,17 +78,22 @@ export function V({ v, unknown = "미확인" }: { v: ReactNode | null | undefine
 export function Card({ title, sub, action, children, className = "" }:
   { title?: ReactNode; sub?: ReactNode; action?: ReactNode; children: ReactNode; className?: string }) {
   return (
-    <section className={`min-w-0 rounded-xl border border-line bg-surface ${className}`}>
+    <section className={`card min-w-0 rounded-2xl border border-line bg-surface ${className}`}>
       {(title || action) && (
-        <header className="flex items-start justify-between gap-3 border-b border-line px-4 py-3">
-          <div>
-            {title && <h2 className="text-sm font-semibold text-ink">{title}</h2>}
-            {sub && <p className="mt-0.5 text-xs text-ink-2">{sub}</p>}
+        <header className="flex items-start justify-between gap-3 border-b border-line px-5 py-3.5">
+          <div className="min-w-0">
+            {title && (
+              <h2 className="flex items-center gap-2 text-[14px] font-semibold tracking-tight text-ink">
+                <span aria-hidden className="h-3.5 w-[3px] shrink-0 rounded-full bg-gradient-to-b from-accent to-accent-2" />
+                {title}
+              </h2>
+            )}
+            {sub && <p className="mt-1 text-xs leading-relaxed text-ink-2">{sub}</p>}
           </div>
-          {action}
+          {action && <div className="shrink-0 pt-0.5">{action}</div>}
         </header>
       )}
-      <div className="p-4">{children}</div>
+      <div className="p-5">{children}</div>
     </section>
   );
 }
@@ -92,25 +101,38 @@ export function Card({ title, sub, action, children, className = "" }:
 export function Kpi({ label, value, hint, href, state }:
   { label: string; value: string | null; hint?: ReactNode; href?: string; state?: "uncollected" }) {
   const body = (
-    <div className="h-full rounded-xl border border-line bg-surface p-4 transition-colors hover:border-line-strong">
-      <div className="text-xs text-ink-2">{label}</div>
-      <div className="mt-2 text-2xl font-semibold text-ink">
+    <div className={`card group relative h-full overflow-hidden rounded-2xl border border-line bg-surface p-4 transition-all duration-200 ${href ? "hover:-translate-y-0.5 hover:border-line-strong hover:[box-shadow:var(--shadow-lift)]" : ""}`}>
+      <span aria-hidden className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-accent/60 to-transparent opacity-60 transition-opacity group-hover:opacity-100" />
+      <div className="flex items-start justify-between gap-2">
+        <div className="text-xs font-medium leading-snug text-ink-2">{label}</div>
+        {href && (
+          <svg aria-hidden width="14" height="14" viewBox="0 0 14 14" className="mt-0.5 shrink-0 text-ink-3 transition-all group-hover:translate-x-0.5 group-hover:text-accent">
+            <path d="M3 7h8M7.5 3.5 11 7l-3.5 3.5" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+          </svg>
+        )}
+      </div>
+      <div className="tnum mt-3 text-[28px] font-bold leading-none tracking-tight text-ink">
         {state === "uncollected" ? <span className="text-base font-medium text-ink-3">미수집</span>
           : value === null ? <span className="text-base font-medium text-ink-3">미확인</span> : value}
       </div>
-      {hint && <div className="mt-1 text-xs text-ink-3">{hint}</div>}
+      {hint && <div className="mt-2 text-xs leading-snug text-ink-3">{hint}</div>}
     </div>
   );
   return href ? <Link href={href} className="block">{body}</Link> : body;
 }
 
 export function Loading({ what = "데이터" }: { what?: string }) {
-  return <div role="status" className="p-6 text-sm text-ink-2">{what} 불러오는 중…</div>;
+  return (
+    <div role="status" className="flex items-center gap-3 p-6 text-sm text-ink-2">
+      <span aria-hidden className="h-4 w-4 animate-spin rounded-full border-2 border-line-strong border-t-accent" />
+      {what} 불러오는 중…
+    </div>
+  );
 }
 
 export function ErrorState({ error }: { error: string }) {
   return (
-    <div role="alert" className="rounded-lg border border-line bg-surface-2 p-4 text-sm">
+    <div role="alert" className="rounded-2xl border border-line bg-surface-2 p-4 text-sm">
       <div className="flex items-center gap-2 font-medium"><Icon tone="emergency" />데이터를 불러오지 못했습니다</div>
       <div className="mt-1 font-mono text-xs text-ink-2">{error}</div>
       <div className="mt-1 text-xs text-ink-3">수집 또는 배포 문제일 수 있습니다. System Health 화면에서 상태를 확인하세요.</div>
@@ -119,15 +141,16 @@ export function ErrorState({ error }: { error: string }) {
 }
 
 export function Empty({ children }: { children: ReactNode }) {
-  return <div className="rounded-lg border border-dashed border-line-strong p-6 text-center text-sm text-ink-2">{children}</div>;
+  return <div className="rounded-xl border border-dashed border-line-strong bg-surface-2/40 p-6 text-center text-sm leading-relaxed text-ink-2">{children}</div>;
 }
 
 export function PageHeader({ title, en, desc, right }: { title: string; en?: string; desc?: ReactNode; right?: ReactNode }) {
   return (
-    <div className="mb-5 flex flex-wrap items-end justify-between gap-3">
-      <div>
-        <h1 className="text-xl font-semibold text-ink">{title}{en && <span className="ml-2 text-sm font-normal text-ink-3">{en}</span>}</h1>
-        {desc && <p className="mt-1 max-w-3xl text-sm text-ink-2">{desc}</p>}
+    <div className="mb-6 flex flex-wrap items-end justify-between gap-3">
+      <div className="min-w-0">
+        {en && <div className="mb-1.5 text-[11px] font-semibold uppercase tracking-[0.18em] text-accent">{en}</div>}
+        <h1 className="text-[26px] font-bold leading-tight tracking-tight text-ink">{title}</h1>
+        {desc && <p className="mt-2 max-w-3xl text-sm leading-relaxed text-ink-2">{desc}</p>}
       </div>
       {right}
     </div>

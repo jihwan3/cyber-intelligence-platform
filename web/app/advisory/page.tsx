@@ -62,7 +62,7 @@ export default function Page() {
       </div>
 
       <div className="grid gap-4 xl:grid-cols-[380px_minmax(0,1fr)]">
-        <div className="min-w-0 rounded-xl border border-line bg-surface">
+        <div className="min-w-0 card rounded-2xl border border-line bg-surface">
           <div className="flex border-b border-line text-sm" role="tablist">
             {([["event", `위협 기반 후보 (${data.items.length})`], ["generic", `유형별 기본 안내 (${generic.length})`]] as const).map(([k, l]) => (
               <button key={k} role="tab" aria-selected={tab === k} onClick={() => setTab(k)}
@@ -209,7 +209,7 @@ function Editor({ c, b, org, doc, onDoc }: { c: Candidate; b: AdvisoryBundle; or
         )}
       </Card>
 
-      <div className="rounded-xl border border-line bg-surface">
+      <div className="card rounded-2xl border border-line bg-surface">
         <div className="flex flex-wrap gap-1 border-b border-line p-2" role="tablist" aria-label="안내문 형식">
           {FORMATS.map((f) => (
             <button key={f.key} role="tab" aria-selected={fmt === f.key} onClick={() => setFmt(f.key)} title={f.en}

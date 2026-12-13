@@ -18,7 +18,7 @@ export default function Page() {
       <PageHeader title="위협 경보 센터" en="Threat Alert Center"
         desc="직전 평가 대비 새로 확인된 변화(신규 KEV 등재·실제 악용·EPSS 급등·신규 Critical·P1 등급 상향), 새로 보도된 주요 침해사고·구성원 대상 위협, 데이터 수집 실패를 최근 14일간 보여줍니다. 경보는 플랫폼 내 표시만 하며 외부로 자동 발송하지 않습니다." />
       {loading ? <Loading what="경보" /> : error ? <ErrorState error={error} /> : (
-        <div className="rounded-xl border border-line bg-surface">
+        <div className="card rounded-2xl border border-line bg-surface">
           <div className="flex flex-wrap items-center gap-2 border-b border-line p-3">
             <select aria-label="심각도" value={sev} onChange={(e) => setSev(e.target.value)} className={sel}>
               <option value="">전체 심각도</option><option value="Urgent">Urgent</option><option value="High">High</option><option value="Unknown">Unknown (시스템)</option>

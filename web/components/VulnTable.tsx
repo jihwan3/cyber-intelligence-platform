@@ -60,7 +60,7 @@ export default function VulnTable({ watchlist, defaultSort = "rank", columns = "
   const sel = "rounded-md border border-line bg-surface-2 px-2 py-1.5 text-sm text-ink";
 
   return (
-    <div className="rounded-xl border border-line bg-surface">
+    <div className="card rounded-2xl border border-line bg-surface">
       <div className="flex flex-wrap items-center gap-2 border-b border-line p-3">
         <input value={q} onChange={(e) => { setQ(e.target.value); setPage(0); }} placeholder="CVE, 제조사, 제품, 기술 검색"
           aria-label="목록 내 검색" className={`${sel} w-64 max-w-full placeholder:text-ink-3`} />
