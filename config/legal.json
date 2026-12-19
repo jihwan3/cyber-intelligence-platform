@@ -88,6 +88,6 @@
      "max_pages": 12, "incremental_pages": 2},
     {"id": "fsec", "agency": "금융보안원", "name": "금융보안원 자료마당 › 가이드",
      "kind": "fsec", "url": "https://www.fsec.or.kr/bbs/list", "home": "https://www.fsec.or.kr/bbs/222",
-     "menu_no": 222, "max_pages": 15, "incremental_pages": 2}
+     "menu_no": 222, "max_pages": 15, "incremental_pages": 2, "page_delay": 1.0}
   ]
 }

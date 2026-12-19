@@ -12,6 +12,7 @@ from __future__ import annotations
 import hashlib
 import json
 import re
+import time
 import urllib.parse
 from datetime import date, datetime
 from pathlib import Path
@@ -83,7 +84,8 @@ def parse_fsec(body: bytes, menu_no: int) -> list[dict]:
     except (UnicodeDecodeError, ValueError) as e:
         raise BoardError(f"FSEC: JSON이 아닌 응답: {e}") from e
     if doc.get("resultCode") != "00" or not isinstance(doc.get("resultData"), list):
-        raise BoardError(f"FSEC: 예상과 다른 응답 resultCode={doc.get('resultCode')!r}")
+        msg = str(doc.get("resultMsg") or "")[:120]
+        raise BoardError(f"FSEC: 예상과 다른 응답 resultCode={doc.get('resultCode')!r} resultMsg={msg!r}")
     out = []
     for it in doc["resultData"]:
         no = it.get("bbsNo")
@@ -121,7 +123,8 @@ def _board_state(con, b: dict, now: str, **kw) -> None:
         con.execute(f"UPDATE legal_boards SET last_attempt_at=?, {sets} WHERE board_id=?", (now, *kw.values(), b["id"]))
 
 
-def collect(con, http: HttpClient, rec: RunRecorder, cfg: dict | None = None, now: datetime | None = None) -> str:
+def collect(con, http: HttpClient, rec: RunRecorder, cfg: dict | None = None, now: datetime | None = None,
+            sleep=time.sleep) -> str:
     cfg = cfg or load_config()
     now_s = iso(now or utcnow())
     st = rec.stats
@@ -136,7 +139,18 @@ def collect(con, http: HttpClient, rec: RunRecorder, cfg: dict | None = None, no
         items: list[dict] = []
         try:
             for p in range(1, pages + 1):
-                got, attempts = _fetch_page(http, b, p)
+                if p > 1 and b.get("page_delay"):
+                    sleep(float(b["page_delay"]))       # polite pacing for boards that throttle bursts
+                try:
+                    got, attempts = _fetch_page(http, b, p)
+                except BoardError as e:
+                    st.http_requests += 1
+                    if p > 1 and items:
+                        # Past the last page some boards answer with an error code instead of an
+                        # empty list. Keep the pages already read; record what the board said.
+                        st.notes.append(f"{b['id']}: page {p} ended the list: {str(e)[:160]}")
+                        break
+                    raise BoardError(f"page {p}: {e}") from e
                 st.http_requests += 1
                 st.attempts += attempts
                 if not got:

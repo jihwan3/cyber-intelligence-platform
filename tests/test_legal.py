@@ -92,6 +92,28 @@ class CollectTests(unittest.TestCase):
         self.assertEqual(len(r2.calls), 2)          # one page per board once documents exist
         self.assertEqual(con.execute("SELECT COUNT(*) FROM legal_documents").fetchone()[0], 4)
 
+    def test_error_code_past_last_page_keeps_pages_already_read(self):
+        con = mem()
+        end = json.dumps({"resultCode": "40", "resultMsg": "no data"}).encode()
+        r = Router({"kisa.or.kr/2060307?page=1": KISA_HTML.encode(), "kisa.or.kr/2060307?page=2": b"<html></html>",
+                    "fsec.or.kr": [FSEC_JSON, end]})
+        status, _ = self.run_legal(con, r)
+        self.assertEqual(status, "success")
+        fs = con.execute("SELECT status, item_count FROM legal_boards WHERE board_id='fsec'").fetchone()
+        self.assertEqual((fs["status"], fs["item_count"]), ("ok", 2))
+
+    def test_error_code_on_first_page_is_still_an_error(self):
+        con = mem()
+        end = json.dumps({"resultCode": "40", "resultMsg": "denied"}).encode()
+        r = Router({"kisa.or.kr/2060307?page=1": KISA_HTML.encode(), "kisa.or.kr/2060307?page=2": b"<html></html>",
+                    "fsec.or.kr": end})
+        status, _ = self.run_legal(con, r)
+        self.assertEqual(status, "partial")
+        fs = con.execute("SELECT status, last_error FROM legal_boards WHERE board_id='fsec'").fetchone()
+        self.assertEqual(fs["status"], "error")
+        self.assertIn("page 1", fs["last_error"])
+        self.assertIn("denied", fs["last_error"])
+
     def test_board_hosts_are_the_allowlist(self):
         self.assertEqual(legal.board_hosts(CFG), frozenset({"www.kisa.or.kr", "www.fsec.or.kr"}))
 
