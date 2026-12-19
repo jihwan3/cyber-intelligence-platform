@@ -243,7 +243,8 @@ class AssessTests(unittest.TestCase):
     def test_snapshot_retention_keeps_last_per_day(self):
         con = memdb()
         seed(con, [nvd_item("CVE-2026-0001", published=recent(2), modified=recent(2), v31=9.8)])
-        old = datetime.now(timezone.utc) - timedelta(days=10)
+        # noon KST (03:00 UTC), so the two runs 30 minutes apart always fall on the same KST day
+        old = (datetime.now(timezone.utc) - timedelta(days=10)).replace(hour=3, minute=0, second=0, microsecond=0)
         a1 = risk.assess(con, now=old)["assessment_id"]
         a2 = risk.assess(con, now=old + timedelta(minutes=30))["assessment_id"]
         risk.assess(con)
