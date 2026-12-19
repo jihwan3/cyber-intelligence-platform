@@ -31,6 +31,7 @@ const NAV: { group: string; items: Item[] }[] = [
   ] },
   { group: "Governance & Strategy", items: [
     { href: "/legal/", label: "법령·제도", en: "Law & Compliance" },
+    { href: "/privacy-law/", label: "정보보호 판례·정책", en: "Privacy & Security Law Watch" },
     { href: "/strategic/", label: "SK 전략 인텔리전스", en: "SK Strategic Intelligence" },
   ] },
   { group: "Operations", items: [
@@ -54,6 +55,7 @@ const ICON: Record<string, string> = {
   "/archive/": "M3 4h14v4H3zM4 8v9h12V8M8 11h4",
   "/analytics/": "M3 17h14M5 14V9M9 14V5M13 14v-3M17 14V7",
   "/legal/": "M10 3v14M5 17h10M4 6h12M4 6l-2.5 5a2.5 2.5 0 0 0 5 0zM16 6l-2.5 5a2.5 2.5 0 0 0 5 0z",
+  "/privacy-law/": "M10 2.5 3.5 5v4.5c0 4 2.8 7.3 6.5 8.5 3.7-1.2 6.5-4.5 6.5-8.5V5zM7 10h6M7 7.5h6M7 12.5h3.5",
   "/strategic/": "M10 2.5a7.5 7.5 0 1 0 0 15 7.5 7.5 0 0 0 0-15zM10 6a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM10 10l5-5M15 5h-2.5M15 5v2.5",
   "/health/": "M2 10h4l2-5 4 10 2-5h4",
   "/settings/": "M10 7a3 3 0 1 0 0 6 3 3 0 0 0 0-6zM10 2v2.5M10 15.5V18M2 10h2.5M15.5 10H18M4.3 4.3l1.8 1.8M13.9 13.9l1.8 1.8M4.3 15.7l1.8-1.8M13.9 6.1l1.8-1.8",

@@ -1,6 +1,6 @@
 """CLI.
 
-  python -m cip collect [--sources kev,nvd,nvd_kev,epss,news,legal,legal_laws,sk_news,sk_financials] [--mode auto|full|incremental] [--no-assess]
+  python -m cip collect [--sources kev,nvd,nvd_kev,epss,news,legal,legal_laws,sk_news,sk_financials,privacy_watch] [--mode auto|full|incremental] [--no-assess]
       (legal_laws is weekly: they run only when due, or always with --mode full)
   python -m cip assess
   python -m cip health  [--fail-on Failed]
@@ -17,13 +17,13 @@ import sys
 import uuid
 
 from . import config, db, executive, export, health, risk, weekly
-from .collectors import dart_fin, epss, kev, laws, legal, news, nvd, sk_news
+from .collectors import dart_fin, epss, kev, laws, legal, news, nvd, privacy_watch, sk_news
 from .http import HttpClient
 from .runs import run_collector
 
 # KEV first so NVD/EPSS can use it for tracking scope; EPSS last so newly
 # tracked CVEs get their history row on the same run.
-ORDER = ["kev", "nvd", "nvd_kev", "epss", "news", "legal", "legal_laws", "sk_news", "sk_financials"]
+ORDER = ["kev", "nvd", "nvd_kev", "epss", "news", "legal", "legal_laws", "sk_news", "sk_financials", "privacy_watch"]
 
 
 def cmd_collect(args, s: config.Settings) -> int:
@@ -78,6 +78,11 @@ def cmd_collect(args, s: config.Settings) -> int:
                 fhttp = HttpClient(user_agent=s.user_agent, timeout=60, max_attempts=2,
                                    allowed_hosts=frozenset({dart_fin.HOST}))
                 fn = lambda rec: dart_fin.collect(con, fhttp, rec, fcfg)
+            elif src == "privacy_watch":
+                pcfg = privacy_watch.load_config()
+                phttp = HttpClient(user_agent=s.user_agent, timeout=45, max_attempts=2,
+                                   allowed_hosts=privacy_watch.source_hosts(pcfg))
+                fn = lambda rec: privacy_watch.collect(con, phttp, rec, pcfg)
             else:
                 fn = lambda rec: epss.collect(con, http, rec, raw_dir=s.raw_dir, retention_days=s.raw_retention_days)
             status, rec = run_collector(con, src, args.mode, batch, fn)

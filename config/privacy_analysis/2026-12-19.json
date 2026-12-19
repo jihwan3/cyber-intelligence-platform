@@ -1,0 +1,312 @@
+{
+ "date": "2026-12-19",
+ "period": "2026-12-13 ~ 2026-12-19 (첫 분석이라 최근 7일을 함께 다룸)",
+ "author": "Claude (Opus 5.5)",
+ "writtenKst": "2026-12-20",
+ "method": "이 메뉴가 수집한 제목·발행일·출처와 법령·제도 메뉴의 개인정보보호위원회·KISA 게시물 목록을 읽고 국가별 흐름을 정리했습니다. 해외 항목은 제목을 한국어로 옮기고 요지를 붙였습니다. 기사 본문은 저장하지 않았으므로 세부 사실은 원문 링크에서 확인해야 합니다.",
+ "limits": [
+  "제목 기준 분석입니다. 처분 사유·금액 산정 근거·판결 이유는 원문에서 확인해야 합니다.",
+  "수집 출처 20곳(+법령·제도 게시판)의 표본이며 각국의 전체 판결·처분 건수가 아닙니다.",
+  "FTC·헌법재판소·GDPRhub 등은 자동 수집이 막혀 있어 이 분석에 반영되지 않았습니다(수집하지 않는 출처 목록 참고).",
+  "회사 내부 시스템 보유·피해·조치 여부는 추정하지 않았습니다. 시사점은 확인할 점검 항목으로만 적었습니다."
+ ],
+ "headline": "이번 주의 중심은 '유출 통지와 책임자 의무'입니다. 폴란드 감독기관은 대형 플랫폼뿐 아니라 소규모 단체에도 유출 미통지·DPO 의무 위반으로 과징금을 매겼고, 일본 PPC는 기업에 개인정보보호법상 행정 조치를 공표했으며, 국내에서는 랜섬웨어 조사 중 8개월 전 유출이 뒤늦게 확인된 사례가 보도됐습니다. 미국은 연방 AI 권리장전 법안과 주 법무장관 지형 변화로 2027년 규제 논의가 예고됐습니다.",
+ "regions": [
+  {
+   "key": "KR",
+   "title": "한국",
+   "summary": "개인정보위의 제도 개선 착수와 유출 사고의 '늦은 발견'이 함께 나온 한 주입니다.",
+   "points": [
+    {
+     "text": "개인정보보호위원회가 정부혁신 TF를 출범해 국민 의견을 받아 불합리한 제도·관행을 개선하겠다고 밝혔습니다. 규제 완화·절차 간소화 항목이 나오면 사내 절차에 반영할 여지가 생깁니다.",
+     "evidence": [
+      "https://www.dailysecu.com/news/articleView.html?idxno=210323"
+     ]
+    },
+    {
+     "text": "동성제약은 랜섬웨어 감염을 조사하던 중 8개월 전 발생한 개인정보 유출도 확인했다고 보도됐습니다. 침해 조사 범위를 과거 로그까지 넓혀야 하고, 늦게 발견된 유출도 인지 시점부터 통지·신고 기한이 진행된다는 점이 실무상 핵심입니다.",
+     "evidence": [
+      "https://www.boannews.com/news/articleView.html?idxno=148110"
+     ]
+    },
+    {
+     "text": "금융감독원이 2026년도 금융정보보호협의회 정기총회를 열었습니다. 금융권 정보보호 감독 방향이 이 자리에서 공유되는 만큼 후속 보도자료를 확인할 필요가 있습니다.",
+     "evidence": [
+      "https://www.fss.or.kr/fss/bbs/B0000188/view.do?nttId=250554&menuNo=200218"
+     ]
+    },
+    {
+     "text": "KISA가 '민간 양자내성암호 전환 가이드(초안)'를 게시했습니다(12월 9일). 암호 자산 목록화와 전환 로드맵을 준비하라는 신호로 읽힙니다.",
+     "evidence": [
+      "https://www.kisa.or.kr/2060305/form?postSeq=15"
+     ]
+    },
+    {
+     "text": "지디넷코리아 칼럼은 '책임 없는 정책'이 사이버보안을 약화시킨다고 지적했습니다. 2026년 9월 시행된 개정 개인정보보호법의 대표자 책임·CPO 역할 강화와 같은 흐름에서, 책임 소재를 분명히 하라는 요구가 커지고 있습니다.",
+     "evidence": [
+      "https://zdnet.co.kr/view/?no=20261219164207"
+     ]
+    }
+   ]
+  },
+  {
+   "key": "US",
+   "title": "미국",
+   "summary": "연방 AI 입법과 주 법무장관(AG) 집행 지형이 2027년 쟁점으로 떠올랐습니다.",
+   "points": [
+    {
+     "text": "하원 민주당이 제120대 의회용 'AI 권리장전(AI Bill of Rights)' 법안을 공개했습니다. 통과 여부와 별개로 AI 서비스의 고지·차별 금지·설명 요구가 연방 차원의 기준 논의로 올라왔습니다.",
+     "evidence": [
+      "https://iapp.org/news/a/us-house-democrats-unveil-ai-bill-of-rights-for-120th-congress"
+     ]
+    },
+    {
+     "text": "하원 소위원회 청문회에서 AI와 사이버보안 수요를 둘러싼 2027년 정책 논쟁이 예고됐습니다.",
+     "evidence": [
+      "https://iapp.org/news/a/us-house-subcommittee-hearing-foreshadows-2027-policy-debates-on-major-ai-cybersecurity-needs"
+     ]
+    },
+    {
+     "text": "2026년 중간선거로 주 법무장관 구성이 바뀌었다는 분석이 나왔습니다. 미국에서 개인정보 집행은 주 AG가 주도하는 경우가 많아, 주별 집행 강도가 달라질 수 있습니다.",
+     "evidence": [
+      "https://iapp.org/news/a/election-effects-how-the-2026-midterms-changed-the-us-state-attorneys-general-landscape"
+     ]
+    },
+    {
+     "text": "개인 데이터 기반 '맞춤형 가격(personalized pricing)'에 대한 미국 규제 현황이 정리됐습니다. 고객 데이터로 가격을 달리하는 서비스는 소비자보호·개인정보 양쪽 규제를 함께 받습니다.",
+     "evidence": [
+      "https://iapp.org/news/a/personalized-pricing-the-current-us-regulatory-landscape"
+     ]
+    },
+    {
+     "text": "미국 국무부가 보안 사고 가능성을 조사하며 전산 시스템 일부를 예방 차원에서 중단했다고 보도됐습니다.",
+     "evidence": [
+      "https://www.boannews.com/news/articleView.html?idxno=148078"
+     ]
+    }
+   ]
+  },
+  {
+   "key": "EU",
+   "title": "EU·유럽",
+   "summary": "폴란드 감독기관의 연속 과징금이 '규모와 무관한 통지·DPO 의무'를 보여 줍니다.",
+   "points": [
+    {
+     "text": "폴란드 감독기관(UODO)이 같은 날 과징금 네 건을 공표했습니다. 택배사 약 272만 유로, 음식 배달 플랫폼 Glovo 140만 4천 유로에 더해, 주택 공동체(1,155유로, 유출 미통지)와 재단(5,220유로, 유출 통지·DPO 의무 위반)도 포함됐습니다. 소규모 조직에도 통지·DPO 의무를 집행한다는 점이 눈에 띕니다.",
+     "evidence": [
+      "https://www.edpb.europa.eu/news/polish-dpa-fines-courier-company-eur-2-728-232-for-gdpr-breach_en",
+      "https://www.edpb.europa.eu/news/polish-dpa-fines-food-delivery-platform-glovo-eur-1-404-000_en",
+      "https://www.edpb.europa.eu/news/polish-dpa-fines-housing-community-eur-1-155-for-failing-to-notify-data-breach_en",
+      "https://www.edpb.europa.eu/news/polish-dpa-fines-lumus-foundation-eur-5-220-for-breach-notification-and-dpo-failures_en"
+     ]
+    },
+    {
+     "text": "건강정보를 위법하게 처리하고 열람 요청에 응하지 않은 의대생 개인에게 2만 유로 과징금이 부과됐습니다. 직원 개인의 무단 조회도 GDPR 위반 주체가 될 수 있음을 보여 줍니다.",
+     "evidence": [
+      "https://www.edpb.europa.eu/news/medical-student-fined-eur-20-000-for-unlawful-processing-of-health-data-and-failure-to-respond_en"
+     ]
+    },
+    {
+     "text": "EDPB가 범죄 관련 개인정보 처리에 관한 의견을 채택하고, 프랑스 CNIL의 'GDPR 수탁자(processor) 인증' 기준을 승인했습니다. 수탁사 선정 때 인증을 근거로 삼을 수 있는 길이 넓어집니다.",
+     "evidence": [
+      "https://www.edpb.europa.eu/news/edpb-adopts-opinion-on-processing-of-personal-data-about-criminal-offences-and-approves-french_en"
+     ]
+    },
+    {
+     "text": "독일 연방 데이터보호청장(BfDI) 인터뷰와 브뤼셀 칼럼은 EU 디지털 규제의 '간소화(simplification)' 논의를 다뤘습니다. 2027년 AI Act·GDPR 운영 부담 조정 여부를 지켜볼 대목입니다.",
+     "evidence": [
+      "https://iapp.org/news/a/one-on-one-germany-s-bfdi-commissioner-unpacks-the-state-of-eu-digital-policy",
+      "https://iapp.org/news/a/a-view-from-brussels-applying-pascal-s-wisdom-to-understand-simplification"
+     ]
+    },
+    {
+     "text": "DSA 제28조(미성년자 보호)와 연령 확인 강화 흐름을 다룬 분석이 나왔습니다.",
+     "evidence": [
+      "https://iapp.org/news/a/regulating-through-platform-design-a-normative-assessment-of-the-dsas-article-28-and-the-age-assurance-turn"
+     ]
+    }
+   ]
+  },
+  {
+   "key": "JP",
+   "title": "일본",
+   "summary": "PPC가 기업명을 밝힌 행정 조치를 공표했습니다.",
+   "points": [
+    {
+     "text": "일본 개인정보보호위원회(PPC)가 파크24(Park24)와 타임즈 모빌리티에 개인정보보호법에 근거한 행정상 조치를 했다고 12월 16일 공표했습니다. 구체적인 조치 내용(권고·지도 등)과 사유는 원문에서 확인해야 합니다.",
+     "evidence": [
+      "https://www.ppc.go.jp/news/press/2026/261216_houdou"
+     ]
+    },
+    {
+     "text": "국내에서는 한국정보보호산업협회(KISIA)가 일본·유럽 정보보호 규제 대응 실무 세미나를 열었습니다. 일본·EU에 진출한 국내 기업의 현지 규제 대응 수요가 커지고 있다는 신호입니다.",
+     "evidence": [
+      "https://www.dailysecu.com/news/articleView.html?idxno=210343"
+     ]
+    }
+   ]
+  },
+  {
+   "key": "OTHER",
+   "title": "기타 국가",
+   "points": [
+    {
+     "text": "캐나다의 새 'Lawful Access Act'(수사기관 데이터 접근법)에서 안전장치가 빠졌다는 우려가 제기됐습니다.",
+     "evidence": [
+      "https://iapp.org/news/a/notes-from-the-iapp-canada-new-lawful-access-act-sparks-concerns-over-rejected-safeguards"
+     ]
+    },
+    {
+     "text": "베트남 데이터보안법이 개인정보·사이버보안·AI 규정과 어떻게 맞물리는지 분석됐습니다. 베트남에 데이터를 두는 기업은 여러 법을 함께 검토해야 합니다.",
+     "evidence": [
+      "https://iapp.org/news/a/where-vietnams-data-security-law-fits-alongside-privacy-cybersecurity-and-ai-rules"
+     ]
+    },
+    {
+     "text": "아시아·태평양의 2026년 주요 변화와 2027년 전망이 정리됐습니다.",
+     "evidence": [
+      "https://iapp.org/news/a/notes-from-the-asia-pacific-region-key-developments-of-2026-looking-toward-2027"
+     ]
+    }
+   ]
+  }
+ ],
+ "insights": [
+  {
+   "key": "top",
+   "title": "Top Management Insight",
+   "points": [
+    {
+     "text": "유출 대응은 '규모'가 아니라 '절차 준수'로 평가받습니다. 폴란드 사례처럼 통지 지연·DPO 미지정만으로도 제재가 나오므로, 경영진은 통지 기한과 책임자 지정이 지켜지는지를 정기 보고로 받아야 합니다.",
+     "evidence": [
+      "https://www.edpb.europa.eu/news/polish-dpa-fines-housing-community-eur-1-155-for-failing-to-notify-data-breach_en",
+      "https://www.edpb.europa.eu/news/polish-dpa-fines-lumus-foundation-eur-5-220-for-breach-notification-and-dpo-failures_en"
+     ]
+    },
+    {
+     "text": "국내 개정법이 대표자 책임을 강화한 가운데, 랜섬웨어 조사에서 과거 유출이 함께 드러나는 사례가 나왔습니다. 사고 한 건이 '두 번의 신고'가 될 수 있으므로 침해 조사 범위·예산을 처음부터 넉넉히 잡는 것이 좋습니다.",
+     "evidence": [
+      "https://www.boannews.com/news/articleView.html?idxno=148110"
+     ]
+    },
+    {
+     "text": "미국은 연방 AI 입법 논의와 주 AG 교체가 겹치고, EU는 규제 간소화를 논의 중입니다. 해외 사업은 2027년 상반기 규제 변화를 전제로 AI 서비스 출시 일정을 잡을 필요가 있습니다.",
+     "evidence": [
+      "https://iapp.org/news/a/us-house-democrats-unveil-ai-bill-of-rights-for-120th-congress",
+      "https://iapp.org/news/a/election-effects-how-the-2026-midterms-changed-the-us-state-attorneys-general-landscape",
+      "https://iapp.org/news/a/a-view-from-brussels-applying-pascal-s-wisdom-to-understand-simplification"
+     ]
+    }
+   ]
+  },
+  {
+   "key": "ciso",
+   "title": "CISO/CPO Insight",
+   "points": [
+    {
+     "text": "유출 통지 절차 점검: 인지 시점 판단 기준, 감독기관·정보주체 통지 기한, DPO·CPO 보고 경로가 문서화돼 있는지 확인하세요.",
+     "evidence": [
+      "https://www.edpb.europa.eu/news/polish-dpa-fines-lumus-foundation-eur-5-220-for-breach-notification-and-dpo-failures_en"
+     ]
+    },
+    {
+     "text": "침해 조사 범위: 랜섬웨어 대응 시 암호화 이전의 데이터 반출 흔적을 과거 로그까지 확인하도록 조사 절차에 넣으세요. 로그 보존 기간이 충분한지도 함께 점검해야 합니다.",
+     "evidence": [
+      "https://www.boannews.com/news/articleView.html?idxno=148110"
+     ]
+    },
+    {
+     "text": "내부자 무단 조회: 직원 개인의 건강정보 무단 처리에 과징금이 부과된 사례가 있습니다. 민감정보 접근 권한 검토와 조회 이력 모니터링 주기를 확인하세요.",
+     "evidence": [
+      "https://www.edpb.europa.eu/news/medical-student-fined-eur-20-000-for-unlawful-processing-of-health-data-and-failure-to-respond_en"
+     ]
+    },
+    {
+     "text": "수탁사 관리: EDPB가 승인한 프랑스 'GDPR 수탁자 인증'은 EU 수탁사 평가 근거로 쓸 수 있습니다. 양자내성암호 전환 가이드(초안)에 맞춰 암호 자산 목록화도 시작할 시점입니다.",
+     "evidence": [
+      "https://www.edpb.europa.eu/news/edpb-adopts-opinion-on-processing-of-personal-data-about-criminal-offences-and-approves-french_en",
+      "https://www.kisa.or.kr/2060305/form?postSeq=15"
+     ]
+    }
+   ]
+  }
+ ],
+ "translations": [
+  {
+   "url": "https://www.edpb.europa.eu/news/polish-dpa-fines-courier-company-eur-2-728-232-for-gdpr-breach_en",
+   "ko": "폴란드 감독기관, GDPR 위반으로 택배사에 272만 8,232유로 과징금"
+  },
+  {
+   "url": "https://www.edpb.europa.eu/news/polish-dpa-fines-food-delivery-platform-glovo-eur-1-404-000_en",
+   "ko": "폴란드 감독기관, 음식 배달 플랫폼 Glovo에 140만 4천 유로 과징금"
+  },
+  {
+   "url": "https://www.edpb.europa.eu/news/polish-dpa-fines-housing-community-eur-1-155-for-failing-to-notify-data-breach_en",
+   "ko": "폴란드 감독기관, 유출 미통지로 주택 공동체에 1,155유로 과징금"
+  },
+  {
+   "url": "https://www.edpb.europa.eu/news/polish-dpa-fines-lumus-foundation-eur-5-220-for-breach-notification-and-dpo-failures_en",
+   "ko": "폴란드 감독기관, 유출 통지·DPO 의무 위반으로 Lumus 재단에 5,220유로 과징금"
+  },
+  {
+   "url": "https://www.edpb.europa.eu/news/medical-student-fined-eur-20-000-for-unlawful-processing-of-health-data-and-failure-to-respond_en",
+   "ko": "건강정보 위법 처리·열람 요청 불응으로 의대생에게 2만 유로 과징금"
+  },
+  {
+   "url": "https://www.edpb.europa.eu/news/edpb-adopts-opinion-on-processing-of-personal-data-about-criminal-offences-and-approves-french_en",
+   "ko": "EDPB, 범죄 관련 개인정보 처리 의견 채택 및 프랑스 CNIL 'GDPR 수탁자' 인증 기준 승인"
+  },
+  {
+   "url": "https://www.edpb.europa.eu/news/end-of-year-message-from-edpb-chair-anu-talus_en",
+   "ko": "EDPB 의장 아누 탈루스의 연말 메시지"
+  },
+  {
+   "url": "https://www.ppc.go.jp/news/press/2026/261216_houdou",
+   "ko": "파크24·타임즈 모빌리티에 대한 개인정보보호법상 행정 조치 (2026.12.16.)"
+  },
+  {
+   "url": "https://iapp.org/news/a/us-house-democrats-unveil-ai-bill-of-rights-for-120th-congress",
+   "ko": "미 하원 민주당, 제120대 의회용 'AI 권리장전' 법안 공개"
+  },
+  {
+   "url": "https://iapp.org/news/a/us-house-subcommittee-hearing-foreshadows-2027-policy-debates-on-major-ai-cybersecurity-needs",
+   "ko": "미 하원 소위 청문회, 2027년 AI·사이버보안 정책 논쟁 예고"
+  },
+  {
+   "url": "https://iapp.org/news/a/election-effects-how-the-2026-midterms-changed-the-us-state-attorneys-general-landscape",
+   "ko": "2026년 중간선거가 바꾼 미국 주 법무장관 지형"
+  },
+  {
+   "url": "https://iapp.org/news/a/personalized-pricing-the-current-us-regulatory-landscape",
+   "ko": "맞춤형 가격 책정: 미국 규제 현황"
+  },
+  {
+   "url": "https://iapp.org/news/a/one-on-one-germany-s-bfdi-commissioner-unpacks-the-state-of-eu-digital-policy",
+   "ko": "독일 연방 데이터보호청장 인터뷰: EU 디지털 정책의 현재"
+  },
+  {
+   "url": "https://iapp.org/news/a/a-view-from-brussels-applying-pascal-s-wisdom-to-understand-simplification",
+   "ko": "브뤼셀 칼럼: EU 규제 '간소화'를 이해하는 법"
+  },
+  {
+   "url": "https://iapp.org/news/a/regulating-through-platform-design-a-normative-assessment-of-the-dsas-article-28-and-the-age-assurance-turn",
+   "ko": "플랫폼 설계를 통한 규제: DSA 제28조와 연령 확인 강화 흐름 평가"
+  },
+  {
+   "url": "https://iapp.org/news/a/notes-from-the-iapp-canada-new-lawful-access-act-sparks-concerns-over-rejected-safeguards",
+   "ko": "캐나다: 새 수사기관 데이터 접근법, 안전장치 제외로 우려"
+  },
+  {
+   "url": "https://iapp.org/news/a/where-vietnams-data-security-law-fits-alongside-privacy-cybersecurity-and-ai-rules",
+   "ko": "베트남 데이터보안법과 개인정보·사이버보안·AI 규정의 관계"
+  },
+  {
+   "url": "https://iapp.org/news/a/notes-from-the-asia-pacific-region-key-developments-of-2026-looking-toward-2027",
+   "ko": "아시아·태평양: 2026년 주요 변화와 2027년 전망"
+  },
+  {
+   "url": "https://iapp.org/news/a/global-trends-in-guidance-for-ai-in-the-legal-profession",
+   "ko": "법조계 AI 활용 가이드라인의 세계적 흐름"
+  }
+ ]
+}

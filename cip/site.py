@@ -14,7 +14,8 @@ from __future__ import annotations
 
 import json
 import shutil
-from datetime import timedelta
+import urllib.parse
+from datetime import date as _date, timedelta
 from pathlib import Path
 
 from . import advisory, export, health
@@ -478,7 +479,6 @@ def _week_saturday(d) -> "date":
 def strategic_bundle(con) -> tuple[dict, dict[str, dict]]:
     """SK 전략 인텔리전스: weekly SK digests built from collected public headlines, plus the one
     archived analysis issue (VOL. 001). Returns (index, {issue_id: payload})."""
-    from datetime import date as _date
     from .collectors import dart_fin, sk_news
     cfg = sk_news.load_config()
     comp = {c["key"]: c for c in cfg["companies"]}
@@ -617,6 +617,101 @@ def _dump(path: Path, data) -> None:
     path.write_text(json.dumps(data, ensure_ascii=False, separators=(",", ":"), default=str), encoding="utf-8")
 
 
+PRIVACY_DAYS = 30
+
+
+def translate_url(url: str) -> str:
+    """Machine-translation view of a foreign article (opened by the reader; nothing is fetched here)."""
+    return "https://translate.google.com/translate?sl=auto&tl=ko&u=" + urllib.parse.quote(url, safe="")
+
+
+def privacy_bundle(con, now=None) -> tuple[dict, dict[str, dict]]:
+    """정보보호·개인정보 판례·정책: daily issues (KST) of collected headlines by jurisdiction and
+    category, plus — for days where one was written — the Claude-written analysis note."""
+    from .collectors import legal as legal_c
+    from .collectors import privacy_watch as pw
+    cfg = pw.load_config()
+    src = {x["id"]: x for x in cfg["sources"]}
+    jl = {j["key"]: j["label"] for j in cfg["jurisdictions"]}
+    cl = {c["key"]: c["label"] for c in cfg["categories"]} | {"other": "기타"}
+    today = (now or utcnow()).astimezone(KST).date()
+    since = (today - timedelta(days=PRIVACY_DAYS - 1)).isoformat()
+    items = []
+    for r in con.execute("SELECT * FROM priv_items WHERE published_kst_date>=? ORDER BY published_at DESC", (since,)):
+        s = src.get(r["source_id"], {})
+        # Re-classify at build time so rule changes apply to stored items too.
+        items.append({"title": r["title"], "url": r["url"], "date": r["published_kst_date"],
+                      "source": s.get("name", r["source_id"]), "official": bool(s.get("official")), "lang": r["lang"],
+                      "jurisdiction": pw.jurisdiction_of(r["title"], s.get("jurisdiction", r["jurisdiction"]), cfg),
+                      "categories": pw.categories_of(r["title"], cfg)})
+    boards = {b["id"]: b for b in legal_c.load_config()["boards"]}
+    for bid in cfg.get("also_from_legal", {}).get("boards", []):
+        for r in con.execute("SELECT * FROM legal_documents WHERE board_id=? AND published>=? ORDER BY published DESC",
+                             (bid, since)):
+            items.append({"title": r["title"], "url": r["url"], "date": r["published"],
+                          "source": boards.get(bid, {}).get("agency", bid) + " (법령·제도 수집)", "official": True,
+                          "lang": "ko", "jurisdiction": "KR", "categories": pw.categories_of(r["title"], cfg)})
+    adir = Path(__file__).resolve().parent.parent / "config" / "privacy_analysis"
+    ko: dict[str, dict] = {}                      # Korean titles written in any analysis note apply on every day
+    for f in sorted(adir.glob("*.json")):
+        for t in json.loads(f.read_text(encoding="utf-8")).get("translations", []):
+            ko[t["url"]] = t
+    for it in items:
+        t = ko.get(it["url"]) if it["lang"] != "ko" else None
+        it["ko"] = t["ko"] if t else None
+        it["koSummary"] = t.get("summary") if t else None
+        it["jurisdictionLabel"] = jl.get(it["jurisdiction"], it["jurisdiction"])
+        it["categoryLabels"] = [cl.get(c, c) for c in it["categories"]]
+        it["translateUrl"] = translate_url(it["url"]) if it["lang"] != "ko" else None
+    by_day: dict[str, list[dict]] = {}
+    for it in items:
+        by_day.setdefault(it["date"], []).append(it)
+    by_day.setdefault(today.isoformat(), [])
+    by_url = {it["url"]: it for it in items}
+
+    def analysis_for(day: str) -> dict | None:
+        f = adir / f"{day}.json"
+        if not f.is_file():
+            return None
+        a = json.loads(f.read_text(encoding="utf-8"))
+        blocks = [b for b in a.get("regions", [])] + a.get("insights", [])
+        for blk in blocks:
+            for pt in blk.get("points", []):
+                pt["refs"] = [{k: by_url[u][k] for k in ("url", "title", "ko", "date", "source", "translateUrl")}
+                              if u in by_url else {"url": u} for u in pt.get("evidence", [])]
+        return a
+
+    order = [j["key"] for j in cfg["jurisdictions"]]
+    payloads, index = {}, []
+    for day in sorted(by_day, reverse=True):
+        its = sorted(by_day[day], key=lambda x: (order.index(x["jurisdiction"]) if x["jurisdiction"] in order else 99))
+        count_j = {k: sum(1 for x in its if x["jurisdiction"] == k) for k in order}
+        count_c = {k: sum(1 for x in its if k in x["categories"]) for k in [*cl]}
+        did = f"d-{day}"
+        a = analysis_for(day)
+        payloads[did] = {"id": did, "date": day, "status": "진행 중 (3시간마다 추가)" if day == today.isoformat() else "마감",
+                         "total": len(its), "byJurisdiction": [{"key": k, "label": jl[k], "n": count_j[k]} for k in order],
+                         "byCategory": [{"key": k, "label": cl[k], "n": n} for k, n in count_c.items() if n],
+                         "analysis": a, "items": its}
+        index.append({"id": did, "date": day, "total": len(its), "analysis": a is not None,
+                      "byJurisdiction": {k: v for k, v in count_j.items() if v}})
+    sources = []
+    for x in cfg["sources"]:
+        r = con.execute("SELECT * FROM priv_sources WHERE source_id=?", (x["id"],)).fetchone()
+        sources.append({"id": x["id"], "name": x["name"], "home": x["home"], "jurisdiction": x["jurisdiction"],
+                        "status": r["status"] if r else None, "lastError": r["last_error"] if r else None,
+                        "count": r["item_count"] if r else None, "newest": r["newest_item"] if r else None})
+    meta = {**_source_run(con, "privacy_watch"), "schedule": "3시간마다 수집 · 날짜별(KST) 회차",
+            "days": PRIVACY_DAYS, "sources": sources,
+            "excluded": [{"name": x["name"], "url": x["url"], "reason": x["reason"]} for x in cfg["excluded_sources"]],
+            "jurisdictions": [{"key": j["key"], "label": j["label"]} for j in cfg["jurisdictions"]],
+            "categories": [{"key": k, "label": v} for k, v in cl.items()],
+            "note": "법원·감독기관·로펌·언론의 공개 RSS와 목록에서 정보보호·개인정보 관련 제목·발행일·원문 링크만 수집합니다"
+                    "(기사 본문 미복제). 국가·분류는 제목 키워드 규칙이며, 해외 기사는 '한국어로 보기'(Google 번역)로 엽니다. "
+                    "건수는 이 플랫폼이 수집한 출처 기준이며 전체 판결·처분 건수가 아닙니다."}
+    return {"meta": meta, "issues": index}, payloads
+
+
 def write_site(con, site_dir: Path) -> dict:
     """Build the whole bundle in a temp dir, then swap it in (readers never see a half-written bundle)."""
     site_dir = Path(site_dir)
@@ -674,6 +769,11 @@ def write_site(con, site_dir: Path) -> dict:
     _dump(tmp / "strategic" / "index.json", sidx)
     for iid, rep in sreports.items():
         _dump(tmp / "strategic" / f"{iid}.json", rep)     # iid is w-/a- + ISO date built here
+    pidx, pdays = privacy_bundle(con)
+    (tmp / "privacy").mkdir()
+    _dump(tmp / "privacy" / "index.json", pidx)
+    for did, rep in pdays.items():
+        _dump(tmp / "privacy" / f"{did}.json", rep)       # did is d- + ISO date built here
     related = news_by_cve(con)
     for it in items:
         d = cve_detail(con, it["id"], run, aliases)

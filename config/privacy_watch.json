@@ -1,0 +1,701 @@
+{
+ "note": "정보보호·개인정보 판례·정책 설정. 공개 출처(법원·감독기관·로펌·언론의 RSS 또는 공개 목록)에서 제목·발행일·원문 링크만 3시간마다 수집한다. 국가·분류는 제목 키워드 규칙이고 해석 문장은 만들지 않는다. 해외 항목은 Google 번역 링크로 한국어 보기를 제공한다. robots.txt가 막은 경로는 수집하지 않고 기사 본문은 열지 않는다. 출처 확인일 2026-12-20.",
+ "filter_modes": {
+  "all": "출처 전체가 주제 전문(감독기관·전문 매체)",
+  "privacy": "제목에 정보보호·개인정보 용어가 있을 때만",
+  "privacy_legal": "제목에 정보보호·개인정보 용어와 법·제재·재판 용어가 함께 있을 때만(일반 보안·종합 매체)"
+ },
+ "sources": [
+  {
+   "id": "scourt",
+   "name": "대법원 판결 소식(법원도서관)",
+   "kind": "scourt_html",
+   "url": "https://www.scourt.go.kr/portal/news/NewsListAction.work?gubun=4",
+   "jurisdiction": "KR",
+   "lang": "ko",
+   "filter": "privacy",
+   "home": "https://www.scourt.go.kr/",
+   "official": true
+  },
+  {
+   "id": "fss",
+   "name": "금융감독원 보도자료",
+   "kind": "fss_html",
+   "url": "https://www.fss.or.kr/fss/bbs/B0000188/list.do?menuNo=200218",
+   "jurisdiction": "KR",
+   "lang": "ko",
+   "filter": "privacy",
+   "home": "https://www.fss.or.kr/",
+   "official": true
+  },
+  {
+   "id": "lawtimes",
+   "name": "법률신문",
+   "kind": "rss",
+   "url": "https://www.lawtimes.co.kr/rss/allArticle.xml",
+   "jurisdiction": "KR",
+   "lang": "ko",
+   "filter": "privacy",
+   "home": "https://www.lawtimes.co.kr/",
+   "official": false
+  },
+  {
+   "id": "boannews",
+   "name": "보안뉴스",
+   "kind": "rss",
+   "url": "https://www.boannews.com/rss/allArticle.xml",
+   "jurisdiction": "KR",
+   "lang": "ko",
+   "filter": "privacy_legal",
+   "home": "https://www.boannews.com/",
+   "official": false
+  },
+  {
+   "id": "dailysecu",
+   "name": "데일리시큐",
+   "kind": "rss",
+   "url": "https://www.dailysecu.com/rss/allArticle.xml",
+   "jurisdiction": "KR",
+   "lang": "ko",
+   "filter": "privacy_legal",
+   "home": "https://www.dailysecu.com/",
+   "official": false
+  },
+  {
+   "id": "ddaily",
+   "name": "디지털데일리",
+   "kind": "rss",
+   "url": "https://www.ddaily.co.kr/rss.xml",
+   "jurisdiction": "KR",
+   "lang": "ko",
+   "filter": "privacy_legal",
+   "home": "https://www.ddaily.co.kr/",
+   "official": false
+  },
+  {
+   "id": "zdnet_kr",
+   "name": "지디넷코리아",
+   "kind": "rss",
+   "url": "https://zdnet.co.kr/feed/",
+   "jurisdiction": "KR",
+   "lang": "ko",
+   "filter": "privacy_legal",
+   "home": "https://zdnet.co.kr/",
+   "official": false
+  },
+  {
+   "id": "yna_society",
+   "name": "연합뉴스 사회",
+   "kind": "rss",
+   "url": "https://www.yna.co.kr/rss/society.xml",
+   "jurisdiction": "KR",
+   "lang": "ko",
+   "filter": "privacy_legal",
+   "home": "https://www.yna.co.kr/",
+   "official": false
+  },
+  {
+   "id": "newsis_society",
+   "name": "뉴시스 사회",
+   "kind": "rss",
+   "url": "https://www.newsis.com/RSS/society.xml",
+   "jurisdiction": "KR",
+   "lang": "ko",
+   "filter": "privacy_legal",
+   "home": "https://www.newsis.com/",
+   "official": false
+  },
+  {
+   "id": "bkl",
+   "name": "법무법인 태평양 인사이트",
+   "kind": "bkl_html",
+   "url": "https://www.bkl.co.kr/law/insight/information",
+   "jurisdiction": "KR",
+   "lang": "ko",
+   "filter": "privacy",
+   "home": "https://www.bkl.co.kr/",
+   "official": false
+  },
+  {
+   "id": "jipyong",
+   "name": "법무법인 지평 소식",
+   "kind": "jipyong_html",
+   "url": "https://www.jipyong.com/kr/board/news_list.php",
+   "jurisdiction": "KR",
+   "lang": "ko",
+   "filter": "privacy",
+   "home": "https://www.jipyong.com/",
+   "official": false
+  },
+  {
+   "id": "shinkim",
+   "name": "법무법인 세종 뉴스레터",
+   "kind": "shinkim_html",
+   "url": "https://www.shinkim.com/kor/media/newsletter",
+   "jurisdiction": "KR",
+   "lang": "ko",
+   "filter": "privacy",
+   "home": "https://www.shinkim.com/",
+   "official": false
+  },
+  {
+   "id": "scotus",
+   "name": "미국 연방대법원 판결(Slip Opinions)",
+   "kind": "scotus_html",
+   "url": "https://www.supremecourt.gov/opinions/slipopinion/25",
+   "jurisdiction": "US",
+   "lang": "en",
+   "filter": "privacy",
+   "home": "https://www.supremecourt.gov/",
+   "official": true
+  },
+  {
+   "id": "courtlistener",
+   "name": "CourtListener 판결 검색 피드",
+   "kind": "rss",
+   "url": "https://www.courtlistener.com/feed/search/?q=%22data%20breach%22%20OR%20%22Biometric%20Information%20Privacy%20Act%22%20OR%20%22Video%20Privacy%20Protection%20Act%22%20OR%20%22California%20Consumer%20Privacy%20Act%22%20OR%20%22Children%27s%20Online%20Privacy%20Protection%20Act%22%20OR%20%22Telephone%20Consumer%20Protection%20Act%22",
+   "jurisdiction": "US",
+   "lang": "en",
+   "filter": "all",
+   "home": "https://www.courtlistener.com/",
+   "official": false
+  },
+  {
+   "id": "doj",
+   "name": "미국 법무부(DOJ) 보도자료",
+   "kind": "rss",
+   "url": "https://www.justice.gov/news/rss?type=press_release",
+   "jurisdiction": "US",
+   "lang": "en",
+   "filter": "privacy",
+   "home": "https://www.justice.gov/",
+   "official": true
+  },
+  {
+   "id": "sec",
+   "name": "미국 증권거래위원회(SEC) 보도자료",
+   "kind": "rss",
+   "url": "https://www.sec.gov/news/pressreleases.rss",
+   "jurisdiction": "US",
+   "lang": "en",
+   "filter": "privacy",
+   "home": "https://www.sec.gov/",
+   "official": true
+  },
+  {
+   "id": "edpb",
+   "name": "유럽 데이터보호이사회(EDPB) 뉴스",
+   "kind": "rss",
+   "url": "https://www.edpb.europa.eu/feed/news_en",
+   "jurisdiction": "EU",
+   "lang": "en",
+   "filter": "all",
+   "home": "https://www.edpb.europa.eu/",
+   "official": true
+  },
+  {
+   "id": "ppc_jp",
+   "name": "일본 개인정보보호위원회(PPC) 보도발표",
+   "kind": "ppc_html",
+   "url": "https://www.ppc.go.jp/news/press/",
+   "jurisdiction": "JP",
+   "lang": "ja",
+   "filter": "all",
+   "home": "https://www.ppc.go.jp/",
+   "official": true
+  },
+  {
+   "id": "iapp",
+   "name": "IAPP 뉴스",
+   "kind": "iapp_html",
+   "url": "https://iapp.org/news",
+   "jurisdiction": "GLOBAL",
+   "lang": "en",
+   "filter": "all",
+   "home": "https://iapp.org/",
+   "official": false
+  },
+  {
+   "id": "dpr",
+   "name": "Data Protection Report (Norton Rose Fulbright)",
+   "kind": "rss",
+   "url": "https://www.dataprotectionreport.com/feed/",
+   "jurisdiction": "GLOBAL",
+   "lang": "en",
+   "filter": "all",
+   "home": "https://www.dataprotectionreport.com/",
+   "official": false
+  }
+ ],
+ "also_from_legal": {
+  "note": "개인정보보호위원회·KISA 게시판은 법령·제도 메뉴의 수집기(legal)가 이미 수집하므로 다시 요청하지 않고 그 결과를 함께 보여 준다.",
+  "boards": [
+   "pipc",
+   "kisa"
+  ]
+ },
+ "terms": {
+  "privacy": [
+   "개인정보",
+   "정보보호",
+   "정보보안",
+   "사이버",
+   "해킹",
+   "해커",
+   "유출",
+   "침해사고",
+   "랜섬웨어",
+   "보안사고",
+   "보안 사고",
+   "보안 위반",
+   "보안위반",
+   "보안 의무",
+   "보안 취약",
+   "정보통신망",
+   "신용정보",
+   "가명정보",
+   "마이데이터",
+   "개보위",
+   "개인정보위",
+   "위치정보",
+   "생체정보",
+   "프라이버시",
+   "데이터 보호",
+   "데이터보호",
+   "전자금융",
+   "망분리",
+   "악성코드",
+   "피싱",
+   "ISMS",
+   "CCTV",
+   "디도스",
+   "DDoS",
+   "privacy",
+   "data protection",
+   "personal data",
+   "personal information",
+   "GDPR",
+   "CCPA",
+   "CPRA",
+   "data breach",
+   "breach",
+   "cybersecurity",
+   "cyber",
+   "hack",
+   "ransomware",
+   "biometric",
+   "BIPA",
+   "COPPA",
+   "HIPAA",
+   "wiretap",
+   "surveillance",
+   "data broker",
+   "cookie",
+   "tracking",
+   "AI Act",
+   "NIS2",
+   "DORA",
+   "identity theft",
+   "spyware",
+   "phishing",
+   "DPA",
+   "data transfer",
+   "children's online",
+   "encryption",
+   "個人情報",
+   "漏えい",
+   "漏洩",
+   "不正アクセス",
+   "サイバー",
+   "プライバシー",
+   "セキュリティ",
+   "マイナンバー",
+   "cyberattack",
+   "hacked",
+   "hacker"
+  ],
+  "legal": [
+   "판결",
+   "선고",
+   "재판",
+   "소송",
+   "기소",
+   "구속",
+   "징역",
+   "벌금",
+   "과징금",
+   "과태료",
+   "제재",
+   "처분",
+   "법원",
+   "법률",
+   "법안",
+   "법령",
+   "개정",
+   "시행령",
+   "시행규칙",
+   "입법",
+   "보호법",
+   "망법",
+   "기본법",
+   "고시",
+   "가이드라인",
+   "지침",
+   "정책",
+   "규제",
+   "의무화",
+   "위원회",
+   "감독",
+   "검찰",
+   "경찰",
+   "수사",
+   "헌재",
+   "위헌",
+   "손해배상",
+   "집단소송",
+   "배상",
+   "조사",
+   "제도",
+   "court",
+   "judge",
+   "ruling",
+   "lawsuit",
+   "sued",
+   "sues",
+   "settle",
+   "class action",
+   "fine",
+   "fined",
+   "penalty",
+   "charged",
+   "indicted",
+   "sentenced",
+   "plead",
+   "convicted",
+   "regulation",
+   "regulator",
+   "law",
+   "act",
+   "legislation",
+   "guidance",
+   "guideline",
+   "enforcement",
+   "FTC",
+   "SEC",
+   "DOJ",
+   "attorney general",
+   "commission",
+   "decision",
+   "order",
+   "investigation",
+   "probe",
+   "laws",
+   "bills"
+  ]
+ },
+ "jurisdictions": [
+  {
+   "key": "KR",
+   "label": "한국",
+   "keywords": [
+    "한국",
+    "국내",
+    "Korea",
+    "Korean"
+   ]
+  },
+  {
+   "key": "US",
+   "label": "미국",
+   "keywords": [
+    "미국",
+    "美",
+    "FTC",
+    "캘리포니아",
+    "뉴욕",
+    "U.S.",
+    "United States",
+    "California",
+    "Texas",
+    "Illinois",
+    "federal",
+    "Federal",
+    "state AG",
+    "attorney general",
+    "Congress",
+    "US"
+   ]
+  },
+  {
+   "key": "EU",
+   "label": "EU·유럽",
+   "keywords": [
+    "EU",
+    "유럽",
+    "GDPR",
+    "European",
+    "EDPB",
+    "CNIL",
+    "Garante",
+    "AEPD",
+    "Irish DPC",
+    "Dutch",
+    "Italian",
+    "French",
+    "German",
+    "Spanish",
+    "Polish",
+    "Ireland",
+    "Brussels",
+    "DSA",
+    "Germany",
+    "BfDI"
+   ]
+  },
+  {
+   "key": "JP",
+   "label": "일본",
+   "keywords": [
+    "일본",
+    "日",
+    "Japan",
+    "Japanese",
+    "個人情報保護委員会"
+   ]
+  },
+  {
+   "key": "OTHER",
+   "label": "기타 국가",
+   "keywords": [
+    "중국",
+    "中",
+    "영국",
+    "캐나다",
+    "호주",
+    "인도",
+    "China",
+    "UK",
+    "U.K.",
+    "Britain",
+    "ICO",
+    "Canada",
+    "Australia",
+    "Brazil",
+    "Indian government"
+   ]
+  }
+ ],
+ "categories": [
+  {
+   "key": "ruling",
+   "label": "판결·재판",
+   "keywords": [
+    "판결",
+    "선고",
+    "재판",
+    "소송",
+    "기소",
+    "징역",
+    "벌금형",
+    "구속",
+    "법원",
+    "대법원",
+    "헌재",
+    "위헌",
+    "손해배상",
+    "집단소송",
+    "court",
+    "judge",
+    "ruling",
+    "lawsuit",
+    "sued",
+    "sues",
+    "class action",
+    "indicted",
+    "sentenced",
+    "plead",
+    "convicted",
+    " v. ",
+    "判決",
+    "裁判"
+   ]
+  },
+  {
+   "key": "sanction",
+   "label": "제재·처분",
+   "keywords": [
+    "과징금",
+    "과태료",
+    "제재",
+    "처분",
+    "시정명령",
+    "fine",
+    "fined",
+    "penalty",
+    "settle",
+    "enforcement",
+    "order",
+    "行政上の対応",
+    "勧告",
+    "指導",
+    "벌금",
+    "charges",
+    "charged",
+    "agrees to pay"
+   ]
+  },
+  {
+   "key": "policy",
+   "label": "정책·입법",
+   "keywords": [
+    "법안",
+    "개정",
+    "시행령",
+    "시행규칙",
+    "입법",
+    "고시",
+    "가이드라인",
+    "지침",
+    "정책",
+    "규제",
+    "의무화",
+    "제도",
+    "regulation",
+    "legislation",
+    "act",
+    "guidance",
+    "guideline",
+    "framework",
+    "opinion",
+    "statement",
+    "改正",
+    "ガイドライン",
+    "公表",
+    "bills"
+   ]
+  },
+  {
+   "key": "incident",
+   "label": "사고·유출",
+   "keywords": [
+    "유출",
+    "해킹",
+    "침해사고",
+    "랜섬웨어",
+    "breach",
+    "hack",
+    "ransomware",
+    "leak",
+    "漏えい",
+    "不正アクセス"
+   ]
+  }
+ ],
+ "excluded_sources": [
+  {
+   "name": "대법원 사법정보공개포털",
+   "url": "https://portal.scourt.go.kr/",
+   "reason": "목록이 스크립트로만 표시되어 공개 HTML·RSS로 읽을 수 없음(2026-12-20 확인). 대법원 판결 소식은 scourt.go.kr 목록으로 수집."
+  },
+  {
+   "name": "법원 사법행정",
+   "url": "https://sladmin.scourt.go.kr/",
+   "reason": "자동 수집할 수 있는 판결·정책 목록(RSS·공개 목록)을 찾지 못함, 일부 경로 robots.txt 제한(2026-12-20 확인)."
+  },
+  {
+   "name": "국가법령정보센터",
+   "url": "https://www.law.go.kr/",
+   "reason": "판례·법령 검색은 검색 양식으로만 제공. 법령 판본은 법령·제도 메뉴에서 매주 확인 중."
+  },
+  {
+   "name": "헌법재판소",
+   "url": "https://www.ccourt.go.kr/",
+   "reason": "robots.txt가 모든 자동 수집기에 Disallow: / (2026-12-20 확인)."
+  },
+  {
+   "name": "개인정보분쟁조정위원회",
+   "url": "https://www.kopico.go.kr/",
+   "reason": "자동 수집할 수 있는 공개 목록(RSS·정적 목록)을 찾지 못함(2026-12-20 확인)."
+  },
+  {
+   "name": "대검찰청",
+   "url": "https://www.spo.go.kr/",
+   "reason": "보도자료 목록이 스크립트로만 표시됨(2026-12-20 확인)."
+  },
+  {
+   "name": "경찰청",
+   "url": "https://www.police.go.kr/",
+   "reason": "자동 접속 시 리다이렉트만 반복되어 목록을 받지 못함(2026-12-20 확인)."
+  },
+  {
+   "name": "금융위원회",
+   "url": "https://www.fsc.go.kr/",
+   "reason": "보도자료 RSS가 HTTP 503(2026-12-20 확인). 금융 분야는 금융감독원 보도자료로 수집."
+  },
+  {
+   "name": "한국인터넷진흥원(KISA)",
+   "url": "https://www.kisa.or.kr/",
+   "reason": "RSS가 비어 있음. KISA 게시판은 법령·제도 수집기 결과를 함께 표시."
+  },
+  {
+   "name": "개인정보보호위원회",
+   "url": "https://www.pipc.go.kr/",
+   "reason": "직접 다시 요청하지 않음. 법령·제도 수집기가 개인정보보호위원회 게시판을 이미 수집하며 그 결과를 함께 표시."
+  },
+  {
+   "name": "리걸에듀(lec.co.kr)",
+   "url": "https://www.lec.co.kr/",
+   "reason": "자동 접속 시 오류 페이지로 이동(2026-12-20 확인)."
+  },
+  {
+   "name": "뉴스1",
+   "url": "https://www.news1.kr/",
+   "reason": "공개 RSS를 찾지 못함(2026-12-20 확인)."
+  },
+  {
+   "name": "김앤장",
+   "url": "https://www.kimchang.com/",
+   "reason": "뉴스레터 목록이 스크립트로만 표시되어 공개 HTML로 읽을 수 없음(2026-12-20 확인)."
+  },
+  {
+   "name": "법무법인 광장",
+   "url": "https://www.leeko.com/",
+   "reason": "뉴스레터 목록이 스크립트로만 표시되어 공개 HTML로 읽을 수 없음(2026-12-20 확인)."
+  },
+  {
+   "name": "법무법인 율촌",
+   "url": "https://www.yulchon.com/",
+   "reason": "자동 접속 시 HTTP 403(2026-12-20 확인)."
+  },
+  {
+   "name": "법무법인 화우",
+   "url": "https://www.hwawoo.com/",
+   "reason": "뉴스레터 목록이 스크립트로만 표시되어 공개 HTML로 읽을 수 없음(2026-12-20 확인)."
+  },
+  {
+   "name": "PACER",
+   "url": "https://pacer.uscourts.gov/",
+   "reason": "사건 기록은 로그인·유료 조회가 필요. 미국 판결은 CourtListener 공개 검색 피드로 수집."
+  },
+  {
+   "name": "미국 연방거래위원회(FTC)",
+   "url": "https://www.ftc.gov/",
+   "reason": "자동 접속 시 HTTP 404를 반환하고 공개 RSS가 확인되지 않음(2026-12-20 확인)."
+  },
+  {
+   "name": "GDPRhub",
+   "url": "https://gdprhub.eu/",
+   "reason": "robots.txt가 모든 자동 수집기에 Disallow: / (2026-12-20 확인)."
+  },
+  {
+   "name": "GDPR Enforcement Tracker",
+   "url": "https://www.enforcementtracker.com/",
+   "reason": "스크립트로만 표시되는 데이터 화면이며 공개 피드가 없음(2026-12-20 확인)."
+  },
+  {
+   "name": "일본 재판소(courts.go.jp)",
+   "url": "https://www.courts.go.jp/",
+   "reason": "재판례는 검색 양식으로만 제공되어 새 판결 목록을 자동으로 읽을 수 없음(2026-12-20 확인)."
+  }
+ ]
+}

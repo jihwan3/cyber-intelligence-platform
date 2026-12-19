@@ -475,6 +475,34 @@ MIGRATIONS: list[tuple[int, str]] = [
         PRIMARY KEY (corp_code, bsns_year, reprt_code)
     );
     """),
+    (10, """
+    -- 정보보호·개인정보 판례·정책 (config/privacy_watch.json): title + date + link only.
+    CREATE TABLE priv_sources (
+        source_id       TEXT PRIMARY KEY,
+        name            TEXT NOT NULL,
+        url             TEXT NOT NULL,
+        last_attempt_at TEXT,
+        last_success_at TEXT,
+        last_error      TEXT,
+        item_count      INTEGER,
+        newest_item     TEXT,
+        status          TEXT                  -- ok | error
+    );
+    CREATE TABLE priv_items (
+        item_id            TEXT PRIMARY KEY,  -- sha256(canonical url)[:20]
+        source_id          TEXT NOT NULL REFERENCES priv_sources(source_id),
+        url                TEXT NOT NULL,
+        title              TEXT NOT NULL,
+        published_at       TEXT NOT NULL,
+        published_kst_date TEXT NOT NULL,
+        jurisdiction       TEXT NOT NULL,     -- KR | US | EU | JP | OTHER (keyword rules)
+        lang               TEXT NOT NULL,     -- ko | en | ja (source language)
+        categories         TEXT NOT NULL,     -- JSON list (keyword rules)
+        first_seen_at      TEXT NOT NULL,
+        last_seen_at       TEXT NOT NULL
+    );
+    CREATE INDEX ix_priv_items_day ON priv_items(published_kst_date);
+    """),
 ]
 
 SOURCES = [
@@ -506,6 +534,9 @@ SOURCES = [
     ("sk_financials", "SK네트웍스 재무 요약 (FSS OpenDART API)", "financials",
      "https://opendart.fss.or.kr/api/fnlttSinglAcnt.json", None,
      "Public disclosure data via OpenDART (free key in DART_API_KEY secret); figures as filed.", "3h", 0),
+    ("privacy_watch", "정보보호·개인정보 판례·정책 (courts, regulators, law firms, media: KR/US/EU/JP)", "privacy_law",
+     "config/privacy_watch.json", None,
+     "Public feeds and lists; only title, date and link are stored, with attribution.", "3h", 0),
 ]
 
 
