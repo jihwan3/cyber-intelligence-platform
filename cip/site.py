@@ -403,6 +403,29 @@ def cve_detail(con, cve_id: str, run, aliases) -> dict:
     return d
 
 
+def legal_bundle(con) -> dict:
+    """법령·제도: curated law/program config (with its baseline date) + collected agency documents."""
+    from .collectors import legal as legal_c
+    cfg = legal_c.load_config()
+    names = {b["id"]: b["agency"] for b in cfg["boards"]}
+    boards = []
+    for b in cfg["boards"]:
+        r = con.execute("SELECT * FROM legal_boards WHERE board_id=?", (b["id"],)).fetchone()
+        boards.append({"id": b["id"], "agency": b["agency"], "name": b["name"], "home": b.get("home"),
+                       "status": r["status"] if r else None, "lastError": r["last_error"] if r else None,
+                       "lastAttemptKst": _kst(r["last_attempt_at"]) if r else None,
+                       "lastSuccessKst": _kst(r["last_success_at"]) if r else None,
+                       "count": r["item_count"] if r else None, "newest": r["newest_item"] if r else None})
+    docs = [{"board": d["board_id"], "agency": names.get(d["board_id"], d["board_id"]), "url": d["url"],
+             "title": d["title"], "published": d["published"], "firstSeenKst": _kst(d["first_seen_at"])}
+            for d in con.execute("SELECT * FROM legal_documents ORDER BY published IS NULL, published DESC, title")]
+    return {"version": cfg["version"], "baselineDate": cfg["baseline_date"], "baselineSource": cfg["baseline_source"],
+            "milestones": cfg["milestones"], "laws": cfg["laws"], "programs": cfg["programs"],
+            "collected": any(b["status"] for b in boards), "boards": boards, "documents": docs,
+            "note": "기관 게시판의 제목·게시일·원문 링크만 수집합니다(본문·첨부 미복제, AI 요약 미사용). "
+                    "법령 판본 정보는 기준일 시점의 확인값이며 자동으로 갱신되지 않으므로 공식 원문에서 최신 판본을 확인하세요."}
+
+
 def _dump(path: Path, data) -> None:
     path.write_text(json.dumps(data, ensure_ascii=False, separators=(",", ":"), default=str), encoding="utf-8")
 
@@ -458,6 +481,7 @@ def write_site(con, site_dir: Path) -> dict:
     write_reports(con, tmp)
     from . import analytics
     _dump(tmp / "analytics.json", analytics.bundle(con, _labels()))
+    _dump(tmp / "legal.json", legal_bundle(con))
     related = news_by_cve(con)
     for it in items:
         d = cve_detail(con, it["id"], run, aliases)

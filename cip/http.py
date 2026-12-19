@@ -158,13 +158,26 @@ class HttpClient:
         return op.open(req, timeout=self.timeout)
 
     def get(self, url: str, headers: dict[str, str] | None = None, max_bytes: int | None = None) -> FetchResult:
+        return self._request("GET", url, None, headers, max_bytes)
+
+    def post_json(self, url: str, payload: dict, headers: dict[str, str] | None = None,
+                  max_bytes: int | None = None) -> FetchResult:
+        """POST a JSON body (read-only list APIs such as a board's paging endpoint). Same URL
+        validation, redirect, size and retry rules as get()."""
+        import json as _json
+        body = _json.dumps(payload, ensure_ascii=False).encode("utf-8")
+        hdrs = {"Content-Type": "application/json; charset=UTF-8", **(headers or {})}
+        return self._request("POST", url, body, hdrs, max_bytes)
+
+    def _request(self, method: str, url: str, data: bytes | None, headers: dict[str, str] | None,
+                 max_bytes: int | None) -> FetchResult:
         validate_url(url, self.allowed_hosts, self.resolver)
         limit = max_bytes or self.max_bytes
         hdrs = {"User-Agent": self.user_agent, "Accept-Encoding": "identity", **self.extra_headers, **(headers or {})}
         last_err: FetchError | None = None
         t0 = time.monotonic()
         for attempt in range(1, self.max_attempts + 1):
-            req = urllib.request.Request(url, headers=hdrs, method="GET")
+            req = urllib.request.Request(url, data=data, headers=hdrs, method=method)
             retry_after = None
             try:
                 with self._open(req) as resp:

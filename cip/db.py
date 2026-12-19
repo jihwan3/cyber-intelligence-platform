@@ -377,6 +377,32 @@ MIGRATIONS: list[tuple[int, str]] = [
         content_hash   TEXT NOT NULL
     );
     """),
+    (6, """
+    -- 법령·제도: agency guidance boards (config/legal.json). Title + date + link only.
+    CREATE TABLE legal_boards (
+        board_id        TEXT PRIMARY KEY,
+        agency          TEXT NOT NULL,
+        name            TEXT NOT NULL,
+        url             TEXT NOT NULL,
+        home            TEXT,
+        last_attempt_at TEXT,
+        last_success_at TEXT,
+        last_error      TEXT,
+        item_count      INTEGER,
+        newest_item     TEXT,
+        status          TEXT                  -- ok | error
+    );
+    CREATE TABLE legal_documents (
+        doc_id        TEXT PRIMARY KEY,       -- sha256(canonical url)[:20]
+        board_id      TEXT NOT NULL REFERENCES legal_boards(board_id),
+        url           TEXT NOT NULL,
+        title         TEXT NOT NULL,
+        published     TEXT,                   -- board's posting date (YYYY-MM-DD) or NULL
+        first_seen_at TEXT NOT NULL,
+        last_seen_at  TEXT NOT NULL
+    );
+    CREATE INDEX ix_legal_docs_pub ON legal_documents(published);
+    """),
 ]
 
 SOURCES = [
@@ -396,6 +422,9 @@ SOURCES = [
     ("news", "Security media & agency feeds (RSS/Atom)", "incident_human_threat",
      "config/news_sources.json", None,
      "Publisher feeds; only title, short summary, date and link are stored, with attribution.", "3h", 0),
+    ("legal", "Agency guidance boards (KISA · PIPC · FSEC)", "legal_guidance",
+     "config/legal.json", None,
+     "Public agency boards; only title, posting date and link are stored, with attribution.", "3h", 0),
 ]
 
 
