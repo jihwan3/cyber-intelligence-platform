@@ -470,28 +470,103 @@ def legal_bundle(con) -> dict:
                     "법령 요약과 제도·인증 설명은 수동 큐레이션이므로 적용 판단은 공식 원문으로 하세요."}
 
 
+def _week_saturday(d) -> "date":
+    """Weeks run Sunday..Saturday (KST dates); an issue is named by its Saturday."""
+    return d + timedelta(days=(5 - d.weekday()) % 7)
+
+
 def strategic_bundle(con) -> tuple[dict, dict[str, dict]]:
-    """SK 전략 인텔리전스: issue index + one payload per issue (stored imports, then the bundled seed)."""
-    from .collectors import strategic as sc
-    from .weekly import next_turnover
-    cfg = sc.load_config()
-    issues: dict[str, dict] = {}
-    for r in con.execute("SELECT * FROM strategic_reports"):
-        issues[r["issue_date"]] = {"report": json.loads(r["payload"]), "origin": "import",
-                                   "importedKst": _kst(r["first_seen_at"]), "revisedKst": _kst(r["revised_at"])}
-    for r in cfg["seed"]:
-        issues.setdefault(r["date"], {"report": r, "origin": "seed", "importedKst": cfg["seed_imported_at"],
-                                      "revisedKst": None})
+    """SK 전략 인텔리전스: weekly SK digests built from collected public headlines, plus the one
+    archived analysis issue (VOL. 001). Returns (index, {issue_id: payload})."""
+    from datetime import date as _date
+    from .collectors import sk_news
+    cfg = sk_news.load_config()
+    comp = {c["key"]: c for c in cfg["companies"]}
+    topic = {t["key"]: t["label"] for t in cfg["topics"]} | {"other": "기타"}
+    src = {x["id"]: x for x in cfg["sources"]}
+    rows = [dict(r) for r in con.execute("SELECT * FROM sk_items ORDER BY published_at DESC")]
+    first_seen = min((r["first_seen_at"] for r in rows), default=None)
+    start_day = parse_iso(first_seen).astimezone(KST).date() if first_seen else None
+    today = utcnow().astimezone(KST).date()
+    weeks: dict[str, list[dict]] = {}
+    for r in rows:
+        sat = _week_saturday(_date.fromisoformat(r["published_kst_date"]))
+        weeks.setdefault(sat.isoformat(), []).append(r)
+    if start_day:                                     # the running week appears even before its first item
+        weeks.setdefault(_week_saturday(today).isoformat(), [])
+
+    def items_of(rs):
+        out = []
+        for r in rs:
+            # Re-classify at build time so rule changes in config/sk_watch.json apply to past weeks too;
+            # the stored labels remain the fallback (official-feed default company, newsroom category).
+            keys = sk_news.companies_in(r["title"], cfg) or json.loads(r["companies"])
+            cs = [comp[k] for k in keys if k in comp]
+            out.append({"title": r["title"], "url": r["url"], "date": r["published_kst_date"],
+                        "source": src.get(r["source_id"], {}).get("name", r["source_id"]),
+                        "official": bool(src.get(r["source_id"], {}).get("official")),
+                        "companies": [c["label"] for c in cs],
+                        "groups": sorted({c["group"] for c in cs}),
+                        "topics": [topic.get(t, t) for t in sk_news.topics_in(r["title"], cfg)]})
+        return out
+
+    def count(items, key, order=None):
+        n: dict[str, int] = {}
+        for it in items:
+            for v in (it[key] if isinstance(it[key], list) else [it[key]]):
+                n[v] = n.get(v, 0) + 1
+        keys = order or sorted(n, key=lambda k: (-n[k], k))
+        return [{"label": k, "n": n.get(k, 0)} for k in keys if n.get(k, 0) or order]
+
+    payloads: dict[str, dict] = {}
     index = []
-    for d in sorted(issues, reverse=True):
-        r = issues[d]["report"]
-        index.append({"date": d, "edition": r.get("edition"), "headline": r.get("headline"),
-                      "period": r.get("period"), "status": r.get("status"), "origin": issues[d]["origin"],
-                      "importedKst": issues[d]["importedKst"], "revisedKst": issues[d]["revisedKst"]})
-    meta = {"sourceName": cfg["source_name"], "schedule": "매주 (토요일 22:00 KST 이후 첫 수집)",
-            "nextKst": _kst(iso(next_turnover())), **_source_run(con, "strategic"),
-            "configured": not (_source_run(con, "strategic")["lastNote"] or "").startswith("not configured")}
-    return {"meta": meta, "issues": index}, {d: issues[d]["report"] for d in issues}
+    sats = sorted(weeks, reverse=True)
+    for i, sat in enumerate(sats):
+        sat_d = _date.fromisoformat(sat)
+        sun_d = sat_d - timedelta(days=6)
+        its = items_of(weeks[sat])
+        full = start_day is not None and start_day <= sun_d
+        running = sat_d >= today
+        prev = sats[i + 1] if i + 1 < len(sats) else None
+        prev_full = prev is not None and start_day is not None and start_day <= _date.fromisoformat(prev) - timedelta(days=6)
+        iid = f"w-{sat}"
+        payloads[iid] = {
+            "kind": "digest", "id": iid, "date": sat, "period": f"{sun_d.isoformat()} ~ {sat}",
+            "status": "진행 중 (3시간마다 추가)" if running else "마감",
+            "coverage": "전체 기간 수집" if full else
+                        f"부분 수집 — 수집 시작({start_day}) 이전 기간은 피드·목록에 남아 있던 항목만 포함",
+            "total": len(its), "official": sum(1 for x in its if x["official"]),
+            "media": sum(1 for x in its if not x["official"]),
+            "previousTotal": len(weeks[prev]) if prev and full and prev_full else None,
+            "byGroup": count(its, "groups", ["SK네트웍스 계열", "SK그룹 주요 계열"]),
+            "byCompany": count(its, "companies"), "byTopic": count(its, "topics"), "bySource": count(its, "source"),
+            "items": its,
+        }
+        index.append({"id": iid, "kind": "digest", "date": sat, "edition": "SK 주간 동향",
+                      "period": payloads[iid]["period"], "status": payloads[iid]["status"], "total": len(its),
+                      "partial": not full})
+    arch = json.loads((Path(__file__).resolve().parent.parent / "config" / "strategic.json").read_text(encoding="utf-8"))
+    for r in arch["seed"]:
+        iid = f"a-{r['date']}"
+        payloads[iid] = {"kind": "archive", "id": iid, **r}
+        index.append({"id": iid, "kind": "archive", "date": r["date"], "edition": f"{r['edition']} (분석 보관본)",
+                      "period": r.get("period"), "status": "보관본 · 자동 갱신 안 됨", "total": None, "partial": False})
+    index.sort(key=lambda x: (x["date"], x["kind"] == "digest"), reverse=True)
+    sources = []
+    for x in cfg["sources"]:
+        r = con.execute("SELECT * FROM sk_sources WHERE source_id=?", (x["id"],)).fetchone()
+        sources.append({"id": x["id"], "name": x["name"], "home": x["home"], "official": x["official"],
+                        "status": r["status"] if r else None, "lastError": r["last_error"] if r else None,
+                        "lastSuccessKst": _kst(r["last_success_at"]) if r else None,
+                        "count": r["item_count"] if r else None, "newest": r["newest_item"] if r else None})
+    meta = {"schedule": "3시간마다 수집 · 매주 토요일(일~토 기준) 회차 마감", "collectionStart": start_day.isoformat() if start_day else None,
+            **_source_run(con, "sk_news"), "sources": sources,
+            "groups": ["SK네트웍스 계열", "SK그룹 주요 계열"],
+            "topics": [t["label"] for t in cfg["topics"]] + ["기타"],
+            "note": "공식 뉴스룸과 언론 RSS에서 SK 관련 제목·발행일·원문 링크만 수집합니다(기사 본문 미복제). "
+                    "회사·주제 분류는 제목 키워드 규칙이며, 분석이나 해석은 포함하지 않습니다(AI 미사용). "
+                    "건수는 이 플랫폼이 수집한 7개 출처 기준이며 전체 보도량이 아닙니다."}
+    return {"meta": meta, "issues": index}, payloads
 
 
 def _dump(path: Path, data) -> None:
@@ -553,8 +628,8 @@ def write_site(con, site_dir: Path) -> dict:
     sidx, sreports = strategic_bundle(con)
     (tmp / "strategic").mkdir()
     _dump(tmp / "strategic" / "index.json", sidx)
-    for d, rep in sreports.items():
-        _dump(tmp / "strategic" / f"{d}.json", rep)       # d is validated ISO date (YYYY-MM-DD)
+    for iid, rep in sreports.items():
+        _dump(tmp / "strategic" / f"{iid}.json", rep)     # iid is w-/a- + ISO date built here
     related = news_by_cve(con)
     for it in items:
         d = cve_detail(con, it["id"], run, aliases)

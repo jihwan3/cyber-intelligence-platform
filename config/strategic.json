@@ -1,9 +1,7 @@
 {
- "version": "SIB-1.0",
- "note": "SK 전략 인텔리전스 주간 이관 설정. 원본 페이지의 strategicReports 데이터를 매주 그대로 가져와 회차별로 보관한다. 이 플랫폼은 분석 내용을 생성·수정하지 않는다.",
+ "version": "SIB-ARCHIVE-1.0",
+ "note": "SK 전략 인텔리전스 VOL.001 분석 보관본. 'Cyber Intelligence Platform with ChatGPT'에서 2026-12-19에 한 번 이관한 원본 데이터(정렬 기준 SHA-256 대조 완료)이며 자동 갱신하지 않는다. 주간 갱신은 공개 출처 기반 SK 주간 동향(config/sk_watch.json)이 담당한다.",
  "source_name": "Cyber Intelligence Platform with ChatGPT · SK 전략 인텔리전스",
- "source_url": "https://cyber-intelligence-platform-cip.vercel.app/",
- "secret_env": "VERCEL_AUTOMATION_BYPASS_SECRET",
  "seed_imported_at": "2026-12-19",
  "seed": [
   {

@@ -1,0 +1,47 @@
+{
+  "version": "SKW-1.0",
+  "note": "SK 주간 동향 설정. 공개 출처(공식 뉴스룸·언론 RSS)에서 제목·발행일·원문 링크만 3시간마다 수집하고, 회사·주제는 아래 키워드 규칙으로 분류한다. 분석·해석 문장은 생성하지 않는다(LLM 미사용). 출처 확인일 2026-12-19.",
+  "sources": [
+    {"id": "sknetworks", "name": "SK네트웍스 뉴스룸", "kind": "sknetworks_html", "official": true, "filter": false,
+     "url": "https://www.sknetworks.com/pr/news-room", "home": "https://www.sknetworks.com/pr/news-room"},
+    {"id": "sktelecom", "name": "SK텔레콤 뉴스룸", "kind": "rss", "official": true, "filter": false,
+     "url": "https://news.sktelecom.com/feed", "home": "https://news.sktelecom.com/", "default_company": "skt"},
+    {"id": "skhynix", "name": "SK하이닉스 뉴스룸", "kind": "rss", "official": true, "filter": false,
+     "url": "https://news.skhynix.co.kr/feed", "home": "https://news.skhynix.co.kr/", "default_company": "skhynix"},
+    {"id": "skinno", "name": "SK이노베이션 뉴스룸", "kind": "rss", "official": true, "filter": false,
+     "url": "https://askinno.com/feed", "home": "https://askinno.com/", "default_company": "skinno"},
+    {"id": "yna_economy", "name": "연합뉴스 경제", "kind": "rss", "official": false, "filter": true,
+     "url": "https://www.yna.co.kr/rss/economy.xml", "home": "https://www.yna.co.kr/economy/all"},
+    {"id": "yna_industry", "name": "연합뉴스 산업", "kind": "rss", "official": false, "filter": true,
+     "url": "https://www.yna.co.kr/rss/industry.xml", "home": "https://www.yna.co.kr/industry/all"},
+    {"id": "mk_industry", "name": "매일경제 기업·산업", "kind": "rss", "official": false, "filter": true,
+     "url": "https://www.mk.co.kr/rss/50100032/", "home": "https://www.mk.co.kr/news/business/"}
+  ],
+  "companies": [
+    {"key": "sknetworks", "label": "SK네트웍스", "group": "SK네트웍스 계열", "aliases": ["SK네트웍스", "SK네트웍스서비스"]},
+    {"key": "skintellix", "label": "SK인텔릭스", "group": "SK네트웍스 계열", "aliases": ["SK인텔릭스", "나무엑스"]},
+    {"key": "walkerhill", "label": "워커힐", "group": "SK네트웍스 계열", "aliases": ["워커힐"]},
+    {"key": "speedmate", "label": "SK스피드메이트", "group": "SK네트웍스 계열", "aliases": ["SK스피드메이트", "스피드메이트"]},
+    {"key": "encore", "label": "엔코아", "group": "SK네트웍스 계열", "aliases": ["엔코아"]},
+    {"key": "incross", "label": "인크로스", "group": "SK네트웍스 계열", "aliases": ["인크로스"]},
+    {"key": "skinc", "label": "SK㈜", "group": "SK그룹 주요 계열", "aliases": ["SK㈜", "SK(주)", "SK주식회사"]},
+    {"key": "skt", "label": "SK텔레콤", "group": "SK그룹 주요 계열", "aliases": ["SK텔레콤", "SKT"]},
+    {"key": "skhynix", "label": "SK하이닉스", "group": "SK그룹 주요 계열", "aliases": ["SK하이닉스", "SK하닉"]},
+    {"key": "skinno", "label": "SK이노베이션", "group": "SK그룹 주요 계열", "aliases": ["SK이노베이션", "SK온", "SK에너지", "SK이노"]},
+    {"key": "sksquare", "label": "SK스퀘어", "group": "SK그룹 주요 계열", "aliases": ["SK스퀘어"]},
+    {"key": "skax", "label": "SK AX", "group": "SK그룹 주요 계열", "aliases": ["SK AX", "SK에이엑스"]},
+    {"key": "skgroup", "label": "SK그룹·기타 계열", "group": "SK그룹 주요 계열",
+     "aliases": ["SK그룹", "SK에코플랜트", "SK바이오팜", "SK바이오사이언스", "SK케미칼", "SKC", "SK가스", "SK브로드밴드", "SK실트론", "SK플라즈마", "SK엔무브", "SK증권"]}
+  ],
+  "topics": [
+    {"key": "org", "label": "조직·인사", "keywords": ["인사", "조직개편", "선임", "대표이사", "사장", "임원", "CEO", "이사회"]},
+    {"key": "finance", "label": "실적·재무·공시", "keywords": ["실적", "영업이익", "매출", "순이익", "공시", "배당", "자사주", "신용등급", "회사채", "주가", "시가총액", "보합", "급등", "급락"]},
+    {"key": "deal", "label": "투자·M&A·지분", "keywords": ["인수", "매각", "합병", "지분", "취득", "투자", "출자", "펀드"]},
+    {"key": "partner", "label": "협력·제휴", "keywords": ["협약", "MOU", "업무협약", "파트너십", "협력", "제휴", "맞손"]},
+    {"key": "ai", "label": "AI·디지털 전환", "keywords": ["AI", "인공지능", "에이전트", "에이전틱", "데이터센터", "로봇", "클라우드", "AX", "디지털", "HBM", "반도체"]},
+    {"key": "security", "label": "보안·개인정보", "keywords": ["보안", "해킹", "유출", "개인정보", "침해", "랜섬웨어", "유심", "USIM", "사이버"]},
+    {"key": "esg", "label": "ESG·사회공헌", "keywords": ["ESG", "탄소", "친환경", "사회공헌", "기부", "봉사", "넷제로", "재생에너지"]},
+    {"key": "award", "label": "수상·평가", "keywords": ["수상", "대상", "어워즈", "어워드", "최우수", "인증 획득"]},
+    {"key": "service", "label": "제품·서비스", "keywords": ["출시", "선보", "서비스", "요금제", "신제품", "오픈", "론칭"]}
+  ]
+}

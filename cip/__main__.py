@@ -1,7 +1,7 @@
 """CLI.
 
-  python -m cip collect [--sources kev,nvd,nvd_kev,epss,news,legal,legal_laws,strategic] [--mode auto|full|incremental] [--no-assess]
-      (legal_laws and strategic are weekly: they run only when due, or always with --mode full)
+  python -m cip collect [--sources kev,nvd,nvd_kev,epss,news,legal,legal_laws,sk_news] [--mode auto|full|incremental] [--no-assess]
+      (legal_laws is weekly: they run only when due, or always with --mode full)
   python -m cip assess
   python -m cip health  [--fail-on Failed]
   python -m cip dbcheck [--baseline old.db]
@@ -17,13 +17,13 @@ import sys
 import uuid
 
 from . import config, db, executive, export, health, risk, weekly
-from .collectors import epss, kev, laws, legal, news, nvd, strategic
+from .collectors import epss, kev, laws, legal, news, nvd, sk_news
 from .http import HttpClient
 from .runs import run_collector
 
 # KEV first so NVD/EPSS can use it for tracking scope; EPSS last so newly
 # tracked CVEs get their history row on the same run.
-ORDER = ["kev", "nvd", "nvd_kev", "epss", "news", "legal", "legal_laws", "strategic"]
+ORDER = ["kev", "nvd", "nvd_kev", "epss", "news", "legal", "legal_laws", "sk_news"]
 
 
 def cmd_collect(args, s: config.Settings) -> int:
@@ -68,11 +68,11 @@ def cmd_collect(args, s: config.Settings) -> int:
                 whttp = HttpClient(user_agent=s.user_agent, timeout=45, max_attempts=2,
                                    allowed_hosts=frozenset({laws.LAW_HOST}))
                 fn = lambda rec: laws.collect(con, whttp, rec, lcfg2)
-            elif src == "strategic":
-                scfg = strategic.load_config()
-                shttp = HttpClient(user_agent=s.user_agent, timeout=45, max_attempts=2,
-                                   allowed_hosts=frozenset({strategic.source_host(scfg)}))
-                fn = lambda rec: strategic.collect(con, shttp, rec, scfg)
+            elif src == "sk_news":
+                kcfg = sk_news.load_config()
+                khttp = HttpClient(user_agent=s.user_agent, timeout=45, max_attempts=2,
+                                   allowed_hosts=sk_news.source_hosts(kcfg))
+                fn = lambda rec: sk_news.collect(con, khttp, rec, kcfg)
             else:
                 fn = lambda rec: epss.collect(con, http, rec, raw_dir=s.raw_dir, retention_days=s.raw_retention_days)
             status, rec = run_collector(con, src, args.mode, batch, fn)
@@ -165,7 +165,7 @@ def cmd_dbcheck(args, s) -> int:
     try:
         ok = con.execute("PRAGMA integrity_check").fetchone()[0] == "ok"
         tables = ["collection_runs", "kev_snapshots", "epss_history", "risk_runs", "watchlist_memberships",
-                  "executive_briefs", "management_insights", "legal_documents", "strategic_reports"]
+                  "executive_briefs", "management_insights", "legal_documents", "sk_items"]
         counts = {t: con.execute(f"SELECT COUNT(*) FROM {t}").fetchone()[0] for t in tables}
     finally:
         con.close()

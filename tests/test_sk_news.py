@@ -1,0 +1,96 @@
+import json
+import unittest
+from datetime import datetime, timezone
+
+from cip import db, site
+from cip.collectors import sk_news
+from cip.http import HttpClient
+from cip.runs import run_collector
+from tests.helpers import PUBLIC, Router
+
+CFG = sk_news.load_config()
+SKN_HTML = """<li class="swiper-slide"><a href="/pr/news-room/AyJ7cLdOSn1wRuBm" target="_self">
+<div class="slide-head"><p class="cate"> SK인텔릭스 </p><h3 class="tit">SK인텔릭스, ‘나무엑스’ AI 기술 고도화</h3></div>
+<div class="slide-foot"><span class="date">2026.12.17</span></div></a></li>
+<li><a href="/pr/news-room/C42otWHdgIOvQrCH"><p class="cate"> 엔코아 </p><h3 class="tit">인크로스, 에이전시 어워즈 수상</h3>
+<span>2026.12.18</span></a></li>"""
+
+
+def rss(items):
+    body = "".join(f"<item><title>{t}</title><link>{u}</link><pubDate>{d}</pubDate></item>" for t, u, d in items)
+    return f'<?xml version="1.0"?><rss version="2.0"><channel><title>x</title>{body}</channel></rss>'.encode()
+
+
+MEDIA = rss([("SK네트웍스, 지분 1천280억원에 취득", "https://www.yna.co.kr/view/A1", "Fri, 18 Dec 2026 06:41:38 +0000"),
+             ("삼성전자, D램 1위 탈환 전망", "https://www.yna.co.kr/view/A2", "Fri, 18 Dec 2026 06:00:00 +0000"),
+             ("SKC 신소재 공장 착공", "https://www.yna.co.kr/view/A3", "Thu, 17 Dec 2026 01:00:00 +0000")])
+SKT = rss([("에이닷 서비스 출시", "https://news.sktelecom.com/1", "Mon, 14 Dec 2026 05:02:26 +0000"),
+           ("에이닷 서비스 출시", "https://news.sktelecom.com/2", "Mon, 14 Dec 2026 05:00:06 +0000")])
+ONE = {"sources": [
+    {"id": "sknetworks", "name": "SK네트웍스 뉴스룸", "kind": "sknetworks_html", "official": True, "filter": False,
+     "url": "https://www.sknetworks.com/pr/news-room", "home": "h"},
+    {"id": "sktelecom", "name": "SK텔레콤 뉴스룸", "kind": "rss", "official": True, "filter": False,
+     "url": "https://news.sktelecom.com/feed", "home": "h", "default_company": "skt"},
+    {"id": "yna_economy", "name": "연합뉴스 경제", "kind": "rss", "official": False, "filter": True,
+     "url": "https://www.yna.co.kr/rss/economy.xml", "home": "h"}],
+    "companies": CFG["companies"], "topics": CFG["topics"]}
+NOW = datetime(2026, 12, 19, 13, 0, tzinfo=timezone.utc)
+
+
+def run(con, routes):
+    http = HttpClient(user_agent="t", opener=Router(routes), resolver=PUBLIC, sleep=lambda s: None, max_attempts=1,
+                      allowed_hosts=sk_news.source_hosts(ONE))
+    return run_collector(con, "sk_news", "auto", "b", lambda rec: sk_news.collect(con, http, rec, ONE, now=NOW))
+
+
+class ClassifyTests(unittest.TestCase):
+    def test_company_rules(self):
+        self.assertEqual(sk_news.companies_in("SK네트웍스서비스, 서버 수주", CFG), ["sknetworks"])
+        self.assertEqual(sk_news.companies_in("SKT, 요금제 출시", CFG), ["skt"])
+        self.assertEqual(sk_news.companies_in("SKTelecom 아님 SKTX", CFG), [])     # short alias needs a boundary
+        self.assertEqual(sk_news.companies_in("삼성전자 실적", CFG), [])
+
+    def test_topic_rules_multi_label_and_other(self):
+        self.assertEqual(sk_news.topics_in("SK하이닉스, 탄소제거 업무협약", CFG), ["partner", "esg"])
+        self.assertEqual(sk_news.topics_in("SK하이닉스 용인팹", CFG), ["other"])
+
+    def test_sknetworks_list_uses_title_company_before_category(self):
+        rows = sk_news.parse_sknetworks(SKN_HTML)
+        self.assertEqual([r["url"][-16:] for r in rows], ["AyJ7cLdOSn1wRuBm", "C42otWHdgIOvQrCH"])
+        self.assertEqual(rows[0]["published"].isoformat(), "2026-12-16T15:00:00+00:00")   # 12-17 KST
+        with self.assertRaises(sk_news.SourceError):
+            sk_news.parse_sknetworks('<a href="/pr/news-room/abcdefghij">no title</a>')
+
+
+class CollectTests(unittest.TestCase):
+    def test_filters_media_dedupes_and_is_partial_on_failure(self):
+        con = db.connect(":memory:")
+        status, rec = run(con, {"sknetworks.com": SKN_HTML.encode(), "sktelecom.com": SKT, "yna.co.kr": (503, b"")})
+        self.assertEqual(status, "partial")
+        status, rec = run(con, {"sknetworks.com": SKN_HTML.encode(), "sktelecom.com": SKT, "yna.co.kr": MEDIA})
+        self.assertEqual(status, "success")
+        titles = [r[0] for r in con.execute("SELECT title FROM sk_items ORDER BY title")]
+        self.assertNotIn("삼성전자, D램 1위 탈환 전망", titles)                 # media item not about SK dropped
+        self.assertEqual(titles.count("에이닷 서비스 출시"), 1)                 # same release posted twice
+        enc = con.execute("SELECT companies FROM sk_items WHERE title LIKE '인크로스%'").fetchone()[0]
+        self.assertEqual(json.loads(enc), ["incross"])                          # title wins over wrong category
+        skt = con.execute("SELECT companies FROM sk_items WHERE source_id='sktelecom'").fetchone()[0]
+        self.assertEqual(json.loads(skt), ["skt"])                              # official feed default company
+
+    def test_site_builds_weekly_digests_and_keeps_archive(self):
+        con = db.connect(":memory:")
+        run(con, {"sknetworks.com": SKN_HTML.encode(), "sktelecom.com": SKT, "yna.co.kr": MEDIA})
+        idx, payloads = site.strategic_bundle(con)
+        ids = [x["id"] for x in idx["issues"]]
+        self.assertIn("w-2026-12-19", ids)                                      # Sun 12-13 .. Sat 12-19
+        self.assertIn("a-2026-12-12", ids)                                      # VOL. 001 archive stays
+        w = payloads["w-2026-12-19"]
+        self.assertEqual(w["period"], "2026-12-13 ~ 2026-12-19")
+        self.assertEqual(w["total"], 5)
+        self.assertTrue(w["coverage"].startswith("부분 수집"))                  # collection started inside the week
+        self.assertIsNone(w["previousTotal"])
+        self.assertEqual(payloads["a-2026-12-12"]["kind"], "archive")
+
+
+if __name__ == "__main__":
+    unittest.main()

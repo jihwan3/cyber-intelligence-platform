@@ -1,7 +1,6 @@
-"""Weekly cadence for sources that change slowly (law versions, the weekly strategic brief).
+"""Weekly cadence for sources that change slowly (law versions).
 
-The week turns over on Saturday 22:00 KST, one hour after the original brief's Saturday 21:00 KST
-publication. A weekly source is due when it has not succeeded since the last turnover. A failed
+The week turns over on Saturday 22:00 KST. A weekly source is due when it has not succeeded since the last turnover. A failed
 check is retried on the next 3-hourly run; a check skipped because it is not configured is
 recorded once per week, not every 3 hours.
 """
@@ -12,7 +11,7 @@ from datetime import datetime, timedelta
 from .config import KST
 from .db import parse_iso, utcnow
 
-WEEKLY_SOURCES = frozenset({"legal_laws", "strategic"})
+WEEKLY_SOURCES = frozenset({"legal_laws"})
 TURNOVER_WEEKDAY = 5          # Saturday
 TURNOVER_HOUR_KST = 22
 PERIOD = timedelta(days=7)

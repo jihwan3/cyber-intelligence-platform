@@ -2,9 +2,9 @@ import json
 import unittest
 from datetime import datetime, timezone
 
-from cip import db, health, site, weekly
-from cip.collectors import laws, strategic
-from cip.http import SENSITIVE_HEADERS, HttpClient
+from cip import db, weekly
+from cip.collectors import laws
+from cip.http import HttpClient
 from cip.runs import run_collector
 from tests.helpers import PUBLIC, Router
 
@@ -12,22 +12,6 @@ LAW_HTML = """<html><head><title>개인정보 보호법 &gt; 법령 &gt; 본문 
 <div class="ct_sub">[시행 2026. 9. 11.]</div><div>[법률 제21445호, 2026. 3. 10., 일부개정]</div></html>"""
 LAW_CFG = {"laws": [{"short": "개인정보보호법", "lawpage": "개인정보보호법", "number": "21445", "effective": "2026-09-11"},
                     {"short": "위치정보법", "lawpage": "위치정보법", "number": "21066", "effective": "2025-10-01"}]}
-
-ISSUE = {"date": "2026-12-19", "edition": "VOL. 002", "headline": "h", "sections": [{"title": "Executive Summary"}]}
-S_CFG = {"source_url": "https://orig.example.app/", "secret_env": "X_SECRET_NOT_SET", "seed": [], "seed_imported_at": "x",
-         "source_name": "orig"}
-
-
-def page(reports):
-    return ("<html><script>const legalData={}; const strategicReports=" + json.dumps(reports, ensure_ascii=False)
-            + ";\n\nlet strategicSelected='';</script></html>").encode()
-
-
-class HeaderRouter(Router):
-    def __call__(self, req, timeout):
-        self.headers = dict(req.header_items())
-        return super().__call__(req, timeout)
-
 
 def client(router, host):
     return HttpClient(user_agent="t", opener=router, resolver=PUBLIC, sleep=lambda s: None, max_attempts=1,
@@ -71,55 +55,6 @@ class LawTests(unittest.TestCase):
         rows = {x["law_key"]: x for x in con.execute("SELECT * FROM legal_law_checks")}
         self.assertEqual((rows["개인정보보호법"]["number"], rows["개인정보보호법"]["effective"]), ("21910", "2027-03-09"))
         self.assertEqual(rows["위치정보법"]["status"], "error")
-
-
-class StrategicTests(unittest.TestCase):
-    def run_s(self, con, router, secret="s3cret"):
-        http = client(router, "orig.example.app")
-        return run_collector(con, "strategic", "auto", "b", lambda rec: strategic.collect(con, http, rec, S_CFG, secret=secret))
-
-    def test_not_configured_is_skipped_and_not_an_outage(self):
-        con = db.connect(":memory:")
-        r = Router({})
-        status, _ = self.run_s(con, r, secret="")
-        self.assertEqual(status, "skipped")
-        self.assertEqual(r.calls, [])                                    # no request without the secret
-        h = health.source_health(con, "strategic")
-        self.assertEqual(h["status"], health.NOT_CONFIGURED_STATUS)
-        self.assertEqual(health.overall([h, {"status": "Healthy", "is_core": True}]), "Healthy")  # not counted
-        self.assertFalse(weekly.is_due(con, "strategic")[0])             # recorded once per week
-
-    def test_imports_issues_sends_bypass_header_and_keeps_them(self):
-        con = db.connect(":memory:")
-        r = HeaderRouter({"orig.example.app": page([ISSUE])})
-        self.assertEqual(self.run_s(con, r)[0], "success")
-        self.assertEqual(r.headers.get("X-vercel-protection-bypass"), "s3cret")
-        self.assertIn("x-vercel-protection-bypass", SENSITIVE_HEADERS)  # stripped on cross-host redirect
-        self.assertEqual(self.run_s(con, Router({"orig.example.app": page([ISSUE])}))[0], "no_change")
-        revised = {**ISSUE, "headline": "h2"}
-        self.assertEqual(self.run_s(con, Router({"orig.example.app": page([revised])}))[0], "success")
-        row = con.execute("SELECT revised_at, payload FROM strategic_reports").fetchone()
-        self.assertIsNotNone(row["revised_at"])
-        self.assertEqual(json.loads(row["payload"])["headline"], "h2")
-        # the original dropping an issue does not delete our copy
-        self.assertEqual(self.run_s(con, Router({"orig.example.app": page([{**ISSUE, "date": "2026-12-26"}])}))[0], "success")
-        self.assertEqual(con.execute("SELECT COUNT(*) FROM strategic_reports").fetchone()[0], 2)
-
-    def test_login_page_or_bad_issue(self):
-        con = db.connect(":memory:")
-        status, rec = self.run_s(con, Router({"orig.example.app": b"<html>Vercel Authentication - Log in</html>"}))
-        self.assertEqual(status, "failed")
-        self.assertIn("로그인", rec.stats.notes[0])
-        status, _ = self.run_s(con, Router({"orig.example.app": page([ISSUE, {"date": "nope", "edition": "x", "sections": []}])}))
-        self.assertEqual(status, "partial")
-
-    def test_site_bundle_lists_seed_and_imports_newest_first(self):
-        con = db.connect(":memory:")
-        self.run_s(con, Router({"orig.example.app": page([ISSUE])}))
-        idx, reports = site.strategic_bundle(con)
-        self.assertEqual(idx["issues"][0]["date"], "2026-12-19")
-        self.assertEqual(idx["issues"][-1]["origin"], "seed")             # bundled VOL. 001
-        self.assertIn("2026-12-12", reports)
 
 
 if __name__ == "__main__":

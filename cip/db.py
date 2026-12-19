@@ -428,6 +428,35 @@ MIGRATIONS: list[tuple[int, str]] = [
         revised_at    TEXT                    -- set when the original changed an issue already stored
     );
     """),
+    (8, """
+    -- SK 주간 동향 (config/sk_watch.json): public headlines, title + date + link only.
+    CREATE TABLE sk_sources (
+        source_id       TEXT PRIMARY KEY,
+        name            TEXT NOT NULL,
+        url             TEXT NOT NULL,
+        last_attempt_at TEXT,
+        last_success_at TEXT,
+        last_error      TEXT,
+        item_count      INTEGER,
+        newest_item     TEXT,
+        status          TEXT                  -- ok | error
+    );
+    CREATE TABLE sk_items (
+        item_id            TEXT PRIMARY KEY,  -- sha256(canonical url)[:20]
+        source_id          TEXT NOT NULL REFERENCES sk_sources(source_id),
+        url                TEXT NOT NULL,
+        title              TEXT NOT NULL,
+        published_at       TEXT NOT NULL,
+        published_kst_date TEXT NOT NULL,     -- YYYY-MM-DD (KST): assigns the item to a week
+        companies          TEXT NOT NULL,     -- JSON list of company keys (keyword rules)
+        topics             TEXT NOT NULL,     -- JSON list of topic keys (keyword rules)
+        first_seen_at      TEXT NOT NULL,
+        last_seen_at       TEXT NOT NULL
+    );
+    CREATE INDEX ix_sk_items_day ON sk_items(published_kst_date);
+    -- The Vercel-protected import of the original brief was replaced by the public-source digest.
+    UPDATE intelligence_sources SET enabled=0 WHERE source_id='strategic';
+    """),
 ]
 
 SOURCES = [
@@ -453,9 +482,9 @@ SOURCES = [
     ("legal_laws", "Law versions (국가법령정보센터, public law pages)", "legal_version",
      "https://www.law.go.kr/", None,
      "Public law information; only version metadata (number, dates, amendment type) is stored.", "weekly", 0),
-    ("strategic", "SK 전략 인텔리전스 (imported from the user's original platform)", "strategic_brief",
-     "config/strategic.json", None,
-     "User's own personal analysis; imported as-is, not generated or edited here.", "weekly", 0),
+    ("sk_news", "SK 주간 동향 (public newsrooms + media RSS)", "strategic_digest",
+     "config/sk_watch.json", None,
+     "Official newsrooms and media feeds; only title, date and link are stored, with attribution.", "3h", 0),
 ]
 
 
