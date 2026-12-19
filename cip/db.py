@@ -457,6 +457,24 @@ MIGRATIONS: list[tuple[int, str]] = [
     -- The Vercel-protected import of the original brief was replaced by the public-source digest.
     UPDATE intelligence_sources SET enabled=0 WHERE source_id='strategic';
     """),
+    (9, """
+    -- SK네트웍스 재무 요약 (OpenDART fnlttSinglAcnt): one row per filed periodic report.
+    CREATE TABLE dart_corps (
+        stock_code TEXT PRIMARY KEY,
+        corp_code  TEXT NOT NULL,
+        corp_name  TEXT NOT NULL,
+        fetched_at TEXT NOT NULL
+    );
+    CREATE TABLE sk_financials (
+        corp_code  TEXT NOT NULL,
+        bsns_year  INTEGER NOT NULL,
+        reprt_code TEXT NOT NULL,             -- 11013 Q1 | 11012 H1 | 11014 Q3 | 11011 annual
+        rcept_no   TEXT,
+        payload    TEXT NOT NULL,             -- JSON: CFS/OFS revenue and operating income, cumulative
+        fetched_at TEXT NOT NULL,
+        PRIMARY KEY (corp_code, bsns_year, reprt_code)
+    );
+    """),
 ]
 
 SOURCES = [
@@ -485,6 +503,9 @@ SOURCES = [
     ("sk_news", "SK 주간 동향 (public newsrooms, media RSS and public article lists)", "strategic_digest",
      "config/sk_watch.json", None,
      "Official newsrooms and media feeds; only title, date and link are stored, with attribution.", "3h", 0),
+    ("sk_financials", "SK네트웍스 재무 요약 (FSS OpenDART API)", "financials",
+     "https://opendart.fss.or.kr/api/fnlttSinglAcnt.json", None,
+     "Public disclosure data via OpenDART (free key in DART_API_KEY secret); figures as filed.", "3h", 0),
 ]
 
 

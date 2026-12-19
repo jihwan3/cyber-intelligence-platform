@@ -1,0 +1,317 @@
+{
+ "week": "2026-12-19",
+ "period": "2026-12-13 ~ 2026-12-19",
+ "author": "Claude (Opus 5.5)",
+ "writtenKst": "2026-12-20",
+ "method": "이 플랫폼이 수집한 SK 관련 기사 제목·발행일·출처(이번 회차와 직전 주 일부)를 Claude가 읽고 관점별로 정리한 분석입니다. 매주 자동으로 만들어지지 않으며, 사용자 요청이 있을 때 새로 작성합니다.",
+ "limits": [
+  "기사 제목 기준이며 기사 본문·공시 원문·회사 내부 정보는 반영하지 않았습니다.",
+  "같은 거래라도 매체별 금액 표현이 다를 수 있어, 금액은 공시 원문 확인이 필요합니다.",
+  "SK네트웍스·계열사의 내부 보안 현황, 피해 여부, 조치 여부는 추정하지 않았습니다.",
+  "투자 판단을 위한 자료가 아닙니다."
+ ],
+ "headline": "그룹은 '반도체·AI 집중, 비핵심 자산 정리'를 이어가고, SK네트웍스는 그 재편 과정에서 물류 자산(FSK L&S)을 넘겨받아 AI 연계 물류를 새 사업 축으로 키우려는 신호가 나왔습니다.",
+ "sections": [
+  {
+   "key": "strategy",
+   "title": "전략",
+   "groups": [
+    {
+     "scope": "SK그룹",
+     "points": [
+      {
+       "text": "포트폴리오 재편 신호가 한 주에 몰렸습니다. SK이노베이션의 SK인천석화 지분 50% 비톨 매각과 공동경영, SK에코플랜트의 SK TES 매각 착수, SK스퀘어의 FSK L&S 지분 매각, SK브로드밴드의 데이터센터 분리 후 유선·미디어 집중 보도가 이어졌습니다.",
+       "evidence": [
+        "https://www.investchosun.com/site/data/html_dir/2026/12/17/2026121780162.html",
+        "https://askinno.com/archives/173199",
+        "https://www.investchosun.com/site/data/html_dir/2026/12/17/2026121780110.html",
+        "https://www.bloter.net/news/articleView.html?idxno=681867",
+        "https://www.sisajournal-e.com/news/articleView.html?idxno=425883"
+       ]
+      },
+      {
+       "text": "매각 측 보도에서 공통으로 'AI·반도체 투자 집중', '반도체 중심 재편'이 매각 이유로 제시됩니다. 비핵심 자산을 정리해 SK하이닉스 중심 축으로 자원을 모으는 흐름으로 읽힙니다.",
+       "evidence": [
+        "https://www.bloter.net/news/articleView.html?idxno=681867",
+        "https://www.investchosun.com/site/data/html_dir/2026/12/17/2026121780110.html"
+       ]
+      },
+      {
+       "text": "SK하이닉스는 IEDM에서 HBM STCO 플랫폼·통합 AI 메모리 비전을 발표했고, 일본 미야기현 후공정 투자 검토 보도가 나왔습니다. 용인 클러스터 방류수 관리, 정부와의 탄소제거(EPC) 협약처럼 확장에 따르는 환경·지역 수용성 관리도 함께 진행되고 있습니다.",
+       "evidence": [
+        "https://news.skhynix.com/en/hbm-stco-in-iedm-2026/",
+        "https://news.skhynix.com/en/keynote-speech-in-iedm-2026-06/",
+        "https://news.bizwatch.co.kr/article/industry/2026/12/15/0010/",
+        "https://www.ceoscoredaily.com/page/view/2026121811451627816",
+        "https://www.ceoscoredaily.com/page/view/2026121812115221175"
+       ]
+      }
+     ]
+    },
+    {
+     "scope": "SK네트웍스",
+     "points": [
+      {
+       "text": "SK스퀘어의 물류 자회사 FSK L&S를 인수합니다(취득 금액 1,280억원 보도). 같은 날 'AI 산업 연계 물류 사업 확대' 보도가 함께 나와, 물류를 AI 인프라 수요와 연결하는 사업 축을 더하려는 방향으로 보입니다.",
+       "evidence": [
+        "https://www.yna.co.kr/view/AKR20261218125800008",
+        "https://www.investchosun.com/site/data/html_dir/2026/12/18/2026121880179.html",
+        "https://www.mk.co.kr/news/business/12237895"
+       ]
+      },
+      {
+       "text": "이번 거래는 그룹 안 자산 이동으로, SK네트웍스는 인수하는 쪽입니다. 그룹 재편 과정에서 사업형 투자회사로서 맡는 역할이 드러난 사례입니다.",
+       "evidence": [
+        "https://news.einfomax.co.kr/news/articleView.html?idxno=4450364",
+        "https://www.yna.co.kr/view/AKR20261218135400017"
+       ]
+      },
+      {
+       "text": "계열사 SK인텔릭스는 '나무엑스'의 자율주행·AI 기능 고도화와 웰니스 케어 강화를 발표했고 AI·SW 경쟁력 대상을 받았습니다. 인크로스는 광고 플랫폼 부문에서 수상했습니다. 기존 사업에 AI를 더하는 포지셔닝이 이어지고 있습니다.",
+       "evidence": [
+        "https://www.sknetworks.com/pr/news-room/AyJ7cLdOSn1wRuBm",
+        "https://www.sknetworks.com/pr/news-room/9PnWZF69N35pd7do",
+        "https://www.sknetworks.com/pr/news-room/C42otWHdgIOvQrCH"
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "key": "org",
+   "title": "인사·조직",
+   "groups": [
+    {
+     "scope": "SK그룹",
+     "points": [
+      {
+       "text": "직전 기간에 SK그룹 2027년 조직 개편·임원 인사가 시행됐습니다(12/3). 이번 회차에는 그룹 차원의 추가 인사 보도가 수집되지 않았습니다.",
+       "evidence": [
+        "https://www.sk.co.kr/ko/media/news_view.jsp?idx=1786"
+       ]
+      },
+      {
+       "text": "SK인천석화는 비톨과 공동경영 체제로 바뀝니다. 합작 지배구조(이사회 구성, 의사결정 권한)를 설계하는 일이 새 과제가 됩니다. SK이노베이션 합병 신고서도 12/7 통과 보도가 있었습니다.",
+       "evidence": [
+        "https://askinno.com/archives/173199",
+        "https://marketinsight.hankyung.com/article/202612151427r",
+        "https://news.bizwatch.co.kr/article/industry/2026/12/07/0014/"
+       ]
+      }
+     ]
+    },
+    {
+     "scope": "SK네트웍스",
+     "points": [
+      {
+       "text": "FSK L&S 인수 이후 인력·조직·시스템 통합(PMI)이 실무 과제가 됩니다. 이번 회차에 SK네트웍스 인사 관련 보도는 수집되지 않았습니다.",
+       "evidence": [
+        "https://www.yna.co.kr/view/AKR20261218125800008"
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "key": "finance",
+   "title": "재무·투자",
+   "groups": [
+    {
+     "scope": "SK그룹",
+     "points": [
+      {
+       "text": "SK인천석화 지분 매각 규모는 매체별로 9,185억원(인베스트조선)과 1.4조원(한경 마켓인사이트)으로 다르게 표현됐습니다. 산정 기준 차이일 수 있어 공시 확인이 필요합니다. 이 거래로 SK인천석화 신용등급은 '하향 검토', SK이노베이션은 긍정적이라는 보도가 나왔습니다.",
+       "evidence": [
+        "https://www.investchosun.com/site/data/html_dir/2026/12/17/2026121780162.html",
+        "https://marketinsight.hankyung.com/article/202612151427r",
+        "https://marketin.edaily.co.kr/News/Read?newsId=03112726645679832"
+       ]
+      },
+      {
+       "text": "지주사 수익성 보도가 엇갈립니다. 'SK하이닉스 덕에 사상 최대'와 함께 SK㈜의 브랜드 사용료 계약 기간 단축 보도, 'SK스퀘어 등 영업이익 93% 감소' 보도가 나왔습니다. 세부 기준은 원문에서 확인해야 합니다.",
+       "evidence": [
+        "https://www.investchosun.com/site/data/html_dir/2026/12/17/2026121780114.html",
+        "https://marketin.edaily.co.kr/News/Read?newsId=04411606645679504"
+       ]
+      },
+      {
+       "text": "메모리 업황에서는 올해 연간 D램 매출 순위가 삼성전자 1위, SK하이닉스 2위가 될 것이라는 전망 보도가 있었습니다.",
+       "evidence": [
+        "https://www.yna.co.kr/view/AKR20261218110200003"
+       ]
+      }
+     ]
+    },
+    {
+     "scope": "SK네트웍스",
+     "points": [
+      {
+       "text": "같은 거래인데 금액이 다르게 보도됐습니다. SK스퀘어 측 '지분 768억원 매각'과 SK네트웍스 측 '1,280억원 취득'입니다. 지분 구성이나 거래 구조 차이일 수 있으니 공시 원문으로 확인해야 합니다.",
+       "evidence": [
+        "https://www.yna.co.kr/view/AKR20261218135400017",
+        "https://www.yna.co.kr/view/AKR20261218125800008"
+       ]
+      },
+      {
+       "text": "인수 자금이 재무 여력과 부채비율에 주는 영향은 이 분석에서 추정하지 않았습니다. 페이지 상단 재무 요약(OpenDART)과 다음 분기 공시로 확인해야 합니다.",
+       "evidence": []
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "key": "ai",
+   "title": "AI·AX",
+   "groups": [
+    {
+     "scope": "SK그룹",
+     "points": [
+      {
+       "text": "AI를 계층별로 동시에 추진하고 있습니다. 서비스로는 SKT '에이닷올' 출시가 있습니다. 전화·문자로 일을 맡기는 에이전트 서비스입니다. 모델은 A.X K2 경량화, 인프라는 국산 NPU 리벨서버 도입, 반도체는 SK하이닉스 HBM·물리 AI용 메모리입니다.",
+       "evidence": [
+        "https://news.sktelecom.com/233997",
+        "https://news.sktelecom.com/233834",
+        "https://news.sktelecom.com/233664",
+        "https://news.skhynix.com/en/hbm-stco-in-iedm-2026/"
+       ]
+      },
+      {
+       "text": "생태계·인재 측면에서는 K-AI 얼라이언스의 'AI 플라이휠', 최태원 회장의 한일 AI 인재 공동 육성 제안이 있었습니다. 그룹 밖과의 협력도 함께 확대하는 모습입니다.",
+       "evidence": [
+        "https://www.sk.co.kr/ko/media/news_view.jsp?idx=1785",
+        "https://www.sk.co.kr/ko/media/news_view.jsp?idx=1784"
+       ]
+      }
+     ]
+    },
+    {
+     "scope": "SK네트웍스",
+     "points": [
+      {
+       "text": "AX가 기존 사업에 AI를 결합하는 형태로 나타나고 있습니다. 웰니스 로봇(SK인텔릭스 나무엑스)과 AI 연계 물류가 그 예입니다. 앞으로는 판매·렌탈·물동량 같은 상용화 지표로 성과를 확인하는 단계입니다.",
+       "evidence": [
+        "https://www.sknetworks.com/pr/news-room/AyJ7cLdOSn1wRuBm",
+        "https://www.mk.co.kr/news/business/12237895"
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "key": "security",
+   "title": "정보보호",
+   "groups": [
+    {
+     "scope": "SK그룹",
+     "points": [
+      {
+       "text": "이번 회차 수집 기사 중 해킹·유출·개인정보 침해 같은 정보보호 키워드 기사는 없습니다. 수집된 공개 보도에 사고가 없다는 뜻일 뿐, 위험이 없다는 뜻은 아닙니다.",
+       "evidence": []
+      },
+      {
+       "text": "에이닷올처럼 사용자가 일을 맡기는 AI 에이전트는 위임 권한과 통화·문자 데이터 처리가 따릅니다. 개인정보 처리의 투명성과 오남용 통제가 핵심 쟁점이 되는 서비스 유형입니다.",
+       "evidence": [
+        "https://news.sktelecom.com/233997"
+       ]
+      }
+     ]
+    },
+    {
+     "scope": "SK네트웍스",
+     "points": [
+      {
+       "text": "그룹 안 인수·매각이 이어지면 시스템 분리·통합, 계정·권한 이관, 고객 데이터 이전이 함께 일어납니다. 거래 시점이 보안·개인정보 통제의 공백이 생기기 쉬운 구간입니다.",
+       "evidence": [
+        "https://www.yna.co.kr/view/AKR20261218125800008",
+        "https://askinno.com/archives/173199"
+       ]
+      },
+      {
+       "text": "나무엑스의 웰니스 케어는 건강 관련 정보를, 자율주행 기능은 위치·영상 정보를 다룰 수 있습니다. 민감정보·위치정보 처리 기준이 적용되는 영역입니다.",
+       "evidence": [
+        "https://www.sknetworks.com/pr/news-room/AyJ7cLdOSn1wRuBm"
+       ]
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "insights": [
+  {
+   "key": "top",
+   "title": "Top Management Insight",
+   "points": [
+    {
+     "text": "그룹의 '선택과 집중'이 빨라지는 가운데, SK네트웍스는 재편 과정에서 자산을 받는 쪽에 섰습니다. 인수 자산이 AI 인프라 수요와 어떻게 연결되는지(성장 논리), 자본을 어떤 기준으로 배분하는지를 이사회와 시장에 분명히 설명해야 할 시점입니다.",
+     "evidence": [
+      "https://www.yna.co.kr/view/AKR20261218125800008",
+      "https://www.mk.co.kr/news/business/12237895",
+      "https://www.bloter.net/news/articleView.html?idxno=681867"
+     ]
+    },
+    {
+     "text": "'AI 연계 물류'가 실제 매출이 되려면 그룹의 AI 인프라 수요(반도체 공급망, 데이터센터 이전·재편)를 계약과 물량으로 확보해야 합니다. 그룹 시너지를 거래 조건으로 구체화할 수 있는지가 관건입니다.",
+     "evidence": [
+      "https://www.mk.co.kr/news/business/12237895",
+      "https://www.sisajournal-e.com/news/articleView.html?idxno=425883",
+      "https://news.bizwatch.co.kr/article/industry/2026/12/15/0010/"
+     ]
+    },
+    {
+     "text": "SK인텔릭스·인크로스의 수상과 기술 고도화는 브랜드 자산입니다. 다음 단계는 판매·렌탈·광고 매출 같은 상용화 지표로 성과를 증명하는 것입니다.",
+     "evidence": [
+      "https://www.sknetworks.com/pr/news-room/AyJ7cLdOSn1wRuBm",
+      "https://www.sknetworks.com/pr/news-room/9PnWZF69N35pd7do",
+      "https://www.sknetworks.com/pr/news-room/C42otWHdgIOvQrCH"
+     ]
+    },
+    {
+     "text": "같은 거래에 대한 보도 금액(768억원과 1,280억원)이 다릅니다. 대외 메시지에서는 공시 기준 수치와 거래 구조를 먼저 정리해 혼선을 줄이는 것이 좋습니다.",
+     "evidence": [
+      "https://www.yna.co.kr/view/AKR20261218135400017",
+      "https://www.yna.co.kr/view/AKR20261218125800008"
+     ]
+    }
+   ]
+  },
+  {
+   "key": "ciso",
+   "title": "CISO/CPO Insight",
+   "points": [
+    {
+     "text": "인수 기업 PMI 보안 점검 항목입니다. 자산·계정 인벤토리 확보, 네트워크 연결 전 보안 수준 진단, 그룹 공유 시스템 전환 일정과 그 기간의 접근 통제, 개인정보 이전·위탁의 법적 근거를 확인해야 합니다. 내부 현황은 확인하지 않은 일반 점검 항목입니다.",
+     "evidence": [
+      "https://www.yna.co.kr/view/AKR20261218125800008",
+      "https://www.investchosun.com/site/data/html_dir/2026/12/18/2026121880179.html"
+     ]
+    },
+    {
+     "text": "AI 물류·AI 웰니스 서비스를 기획하는 단계부터 위치정보·건강 관련 정보·영상정보의 처리 근거, 보관 기간, 학습 데이터 사용 범위를 설계에 반영하는 것이 좋습니다(Privacy by Design, 필요 시 영향평가).",
+     "evidence": [
+      "https://www.mk.co.kr/news/business/12237895",
+      "https://www.sknetworks.com/pr/news-room/AyJ7cLdOSn1wRuBm"
+     ]
+    },
+    {
+     "text": "그룹 내 AI 에이전트 서비스가 늘고 있어, 사내에서 AI 에이전트를 쓸 때의 기준을 미리 마련해 둘 시점입니다. 권한 위임 범위, 실행 로그, 민감정보 입력 제한, 외부 모델 이용 시 데이터 반출 통제가 그 내용입니다.",
+     "evidence": [
+      "https://news.sktelecom.com/233997",
+      "https://news.sktelecom.com/233834"
+     ]
+    },
+    {
+     "text": "지배구조가 바뀌는 거래(공동경영, 지분 매각)에서는 보안 책임 경계와 사고 보고 체계를 계약 단계에서 정해야, 거래 후 통제 공백을 막을 수 있습니다.",
+     "evidence": [
+      "https://askinno.com/archives/173199",
+      "https://www.investchosun.com/site/data/html_dir/2026/12/17/2026121780110.html"
+     ]
+    }
+   ]
+  }
+ ]
+}

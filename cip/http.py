@@ -35,10 +35,29 @@ ALLOWED_HOSTS = frozenset({
 RETRYABLE_STATUS = {429, 500, 502, 503, 504}
 
 
+# Query parameters that carry credentials (OpenDART puts its key in the query string).
+SENSITIVE_QUERY = frozenset({"crtfc_key", "apikey", "api_key", "servicekey", "key", "token"})
+
+
+def redact_url(url: str) -> str:
+    """The URL with credential query values replaced, for errors, logs and the DB."""
+    try:
+        p = urllib.parse.urlsplit(url)
+    except ValueError:
+        return "<unparseable url>"
+    if not p.query:
+        return url
+    q = [(k, "REDACTED" if k.lower() in SENSITIVE_QUERY else v)
+         for k, v in urllib.parse.parse_qsl(p.query, keep_blank_values=True)]
+    return urllib.parse.urlunsplit((p.scheme, p.netloc, p.path, urllib.parse.urlencode(q), p.fragment))
+
+
 class FetchError(Exception):
-    """A fetch that ultimately failed. `status` is the real HTTP status or None."""
+    """A fetch that ultimately failed. `status` is the real HTTP status or None. The stored URL
+    is redacted (credential query values removed)."""
 
     def __init__(self, url: str, message: str, status: int | None = None, attempts: int = 0):
+        url = redact_url(url)
         super().__init__(f"{message} (url={url}, status={status}, attempts={attempts})")
         self.url = url
         self.status = status

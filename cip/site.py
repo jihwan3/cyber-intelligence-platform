@@ -479,7 +479,7 @@ def strategic_bundle(con) -> tuple[dict, dict[str, dict]]:
     """SK 전략 인텔리전스: weekly SK digests built from collected public headlines, plus the one
     archived analysis issue (VOL. 001). Returns (index, {issue_id: payload})."""
     from datetime import date as _date
-    from .collectors import sk_news
+    from .collectors import dart_fin, sk_news
     cfg = sk_news.load_config()
     comp = {c["key"]: c for c in cfg["companies"]}
     topic = {t["key"]: t["label"] for t in cfg["topics"]} | {"other": "기타"}
@@ -507,8 +507,46 @@ def strategic_bundle(con) -> tuple[dict, dict[str, dict]]:
                         "official": bool(src.get(r["source_id"], {}).get("official")),
                         "companies": [c["label"] for c in cs],
                         "groups": sorted({c["group"] for c in cs}),
-                        "topics": [topic.get(t, t) for t in sk_news.topics_in(r["title"], cfg)]})
+                        "topics": [topic.get(t, t) for t in sk_news.topics_in(r["title"], cfg)],
+                        "perspectives": sk_news.perspectives_in(r["title"], cfg)})
         return out
+
+    def perspectives(items, prev_items):
+        """Rule-based grouping only: counts and the matching headlines, no interpretation."""
+        out = []
+        for p in cfg.get("perspectives", []):
+            hit = [it for it in items if p["key"] in it["perspectives"]]
+            comp_n: dict[str, int] = {}
+            for it in hit:
+                for c in it["companies"]:
+                    comp_n[c] = comp_n.get(c, 0) + 1
+            out.append({"key": p["key"], "label": p["label"], "desc": p["desc"], "n": len(hit),
+                        "sknetworks": sum(1 for it in hit if "SK네트웍스 계열" in it["groups"]),
+                        "group": sum(1 for it in hit if "SK네트웍스 계열" not in it["groups"]),
+                        "previous": None if prev_items is None else
+                        sum(1 for it in prev_items if p["key"] in it["perspectives"]),
+                        "topCompanies": [{"label": k, "n": v} for k, v in
+                                         sorted(comp_n.items(), key=lambda kv: (-kv[1], kv[0]))[:4]],
+                        "items": hit[:8]})
+        return out
+
+    analysis_dir = Path(__file__).resolve().parent.parent / "config" / "sk_analysis"
+
+    by_url = {r["url"]: r for r in rows}
+
+    def analysis_for(sat: str) -> dict | None:
+        """The Claude-written note for this week, if one was written; evidence links are resolved
+        against collected items (any week) so the page can name each source."""
+        f = analysis_dir / f"{sat}.json"
+        if not f.is_file():
+            return None
+        a = json.loads(f.read_text(encoding="utf-8"))
+        for blk in [g for s in a.get("sections", []) for g in s.get("groups", [])] + a.get("insights", []):
+            for pt in blk.get("points", []):
+                pt["refs"] = [{"url": u, "title": by_url[u]["title"], "date": by_url[u]["published_kst_date"],
+                               "source": src.get(by_url[u]["source_id"], {}).get("name", by_url[u]["source_id"])}
+                              if u in by_url else {"url": u} for u in pt.get("evidence", [])]
+        return a
 
     def count(items, key, order=None):
         n: dict[str, int] = {}
@@ -540,11 +578,13 @@ def strategic_bundle(con) -> tuple[dict, dict[str, dict]]:
             "previousTotal": len(weeks[prev]) if prev and full and prev_full else None,
             "byGroup": count(its, "groups", ["SK네트웍스 계열", "SK그룹 주요 계열"]),
             "byCompany": count(its, "companies"), "byTopic": count(its, "topics"), "bySource": count(its, "source"),
+            "perspectives": perspectives(its, items_of(weeks[prev]) if prev and full and prev_full else None),
+            "analysis": analysis_for(sat),
             "items": its,
         }
         index.append({"id": iid, "kind": "digest", "date": sat, "edition": "SK 주간 동향",
                       "period": payloads[iid]["period"], "status": payloads[iid]["status"], "total": len(its),
-                      "partial": not full})
+                      "partial": not full, "analysis": payloads[iid]["analysis"] is not None})
     arch = json.loads((Path(__file__).resolve().parent.parent / "config" / "strategic.json").read_text(encoding="utf-8"))
     for r in arch["seed"]:
         iid = f"a-{r['date']}"
@@ -561,6 +601,9 @@ def strategic_bundle(con) -> tuple[dict, dict[str, dict]]:
                         "count": r["item_count"] if r else None, "newest": r["newest_item"] if r else None})
     meta = {"schedule": "3시간마다 수집 · 매주 토요일(일~토 기준) 회차 마감", "collectionStart": start_day.isoformat() if start_day else None,
             **_source_run(con, "sk_news"), "sources": sources,
+            "financials": {**_source_run(con, "sk_financials"), "data": dart_fin.latest(con),
+                           "company": cfg["financials"]["company"], "source": cfg["financials"]["source"],
+                           "note": cfg["financials"]["note"]},
             "excluded": [{"name": x["name"], "url": x["url"], "reason": x["reason"]} for x in cfg.get("excluded_sources", [])],
             "groups": ["SK네트웍스 계열", "SK그룹 주요 계열"],
             "topics": [t["label"] for t in cfg["topics"]] + ["기타"],

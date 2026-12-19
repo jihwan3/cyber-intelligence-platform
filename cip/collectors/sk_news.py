@@ -59,10 +59,15 @@ def companies_in(title: str, cfg: dict) -> list[str]:
     return out
 
 
-def topics_in(title: str, cfg: dict) -> list[str]:
+def perspectives_in(title: str, cfg: dict) -> list[str]:
+    """Analysis perspectives (전략, 인사·조직, 재무·투자, AI·AX, 정보보호) by the same keyword rule."""
+    return [k for k in topics_in(title, cfg, "perspectives") if k != "other"]
+
+
+def topics_in(title: str, cfg: dict, field: str = "topics") -> list[str]:
     t = title.upper()
     hits = []
-    for tp in cfg["topics"]:
+    for tp in cfg.get(field, []):
         for k in tp["keywords"]:
             ku = k.upper()
             if re.fullmatch(r"[A-Z]{2,4}", ku):
@@ -148,7 +153,47 @@ def parse_edaily(html: str) -> list[dict]:
     return out
 
 
-PARSERS = {"sknetworks_html": lambda b: parse_sknetworks(b.decode("utf-8", "replace")),
+CEO_ITEM = re.compile(r'<p class="title">\s*<a href="/page/view/((20\d{2})(\d{2})(\d{2})(\d{2})(\d{2})\d*)">\s*(.*?)\s*</a>', re.S)
+
+
+def parse_ceoscore(html: str) -> list[dict]:
+    """CEO스코어데일리 list page. The article id starts with its KST timestamp YYYYMMDDHHMM."""
+    out, seen = [], set()
+    for aid, y, mo, d, hh, mi, title in CEO_ITEM.findall(html):
+        if aid in seen:
+            continue
+        seen.add(aid)
+        try:
+            pub = datetime(int(y), int(mo), int(d), int(hh), int(mi), tzinfo=KST).astimezone(timezone.utc)
+        except ValueError:
+            pub = None
+        out.append({"url": f"https://www.ceoscoredaily.com/page/view/{aid}",
+                    "title": intel.clean_text(title, intel.TITLE_MAX), "published": pub, "hint": None})
+    if not out and "/page/view/" in html:
+        raise SourceError("CEO스코어데일리: 기사 목록 구조를 인식하지 못함")
+    return out
+
+
+SKG_ITEM = re.compile(r'<dd class="tbl_cate" title="계열사\s*:\s*([^"]*)">.*?<dd class="tbl_date[^"]*" title="등록일\s*:\s*'
+                      r'(20\d\d)\.(\d\d)\.(\d\d)">.*?goView\((\d+)\)" title="([^"]+)"', re.S)
+
+
+def parse_skgroup(html: str) -> list[dict]:
+    """SK 공식 홈페이지 뉴스 list (the page's own list loader, GET). Date is the KST posting day."""
+    out = []
+    for cate, y, mo, d, idx, title in SKG_ITEM.findall(html):
+        out.append({"url": f"https://www.sk.co.kr/ko/media/news_view.jsp?idx={idx}",
+                    "title": intel.clean_text(title, intel.TITLE_MAX),
+                    "published": datetime(int(y), int(mo), int(d), tzinfo=KST).astimezone(timezone.utc),
+                    "hint": intel.clean_text(cate, 40)})
+    if not out and "goView(" in html:
+        raise SourceError("SK 뉴스: 목록 구조를 인식하지 못함")
+    return out
+
+
+PARSERS = {"ceoscore_html": lambda b: parse_ceoscore(b.decode("utf-8", "replace")),
+           "skgroup_html": lambda b: parse_skgroup(b.decode("utf-8", "replace")),
+           "sknetworks_html": lambda b: parse_sknetworks(b.decode("utf-8", "replace")),
            "hankyung_html": lambda b: parse_hankyung(b.decode("utf-8", "replace")),
            "edaily_html": lambda b: parse_edaily(b.decode("utf-8", "replace"))}
 

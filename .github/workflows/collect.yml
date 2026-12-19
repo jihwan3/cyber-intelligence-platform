@@ -76,6 +76,7 @@ jobs:
         continue-on-error: true   # keep going so health/persist still record the failure
         env:
           NVD_API_KEY: ${{ secrets.NVD_API_KEY }}
+          DART_API_KEY: ${{ secrets.DART_API_KEY }}   # optional, free OpenDART key; never echoed
           MODE: ${{ github.event.inputs.mode || 'auto' }}
         run: python -m cip collect --mode "$MODE"     # argparse rejects anything but auto|full|incremental
 

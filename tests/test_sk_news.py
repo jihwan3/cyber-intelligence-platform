@@ -33,7 +33,7 @@ ONE = {"sources": [
      "url": "https://news.sktelecom.com/feed", "home": "h", "default_company": "skt"},
     {"id": "yna_economy", "name": "연합뉴스 경제", "kind": "rss", "official": False, "filter": True,
      "url": "https://www.yna.co.kr/rss/economy.xml", "home": "h"}],
-    "companies": CFG["companies"], "topics": CFG["topics"]}
+    "companies": CFG["companies"], "topics": CFG["topics"], "perspectives": CFG["perspectives"]}
 NOW = datetime(2026, 12, 19, 13, 0, tzinfo=timezone.utc)
 
 
@@ -95,6 +95,27 @@ class ClassifyTests(unittest.TestCase):
         self.assertEqual({x["url"] for x in cfg["excluded_sources"]} >= {"https://www.thebell.co.kr/",
                          "https://dealsiteplus.co.kr/"}, True)
 
+    def test_ceoscore_and_sk_group_lists(self):
+        ceo = ('<p class="title"> <a href="/page/view/2026121810514977257">SK스퀘어, 자회사 매각</a> </p>'
+               '<p class="title"><a href="/page/view/2026121810514977257">SK스퀘어, 자회사 매각</a></p>')
+        r = sk_news.parse_ceoscore(ceo)
+        self.assertEqual(len(r), 1)
+        self.assertEqual(r[0]["published"], datetime(2026, 12, 18, 1, 51, tzinfo=timezone.utc))   # 10:51 KST
+        skg = ('<dl><dd class="tbl_cate" title="계열사  : SK">SK</dd><dd class="tbl_date only_mobile" '
+               'title="등록일 : 2026.12.03">2026.12.03</dd><dd class="tbl_title"><a href="javascript:;" '
+               'onclick="goView(1786)" title="SK그룹, 2027년 조직 개편 및 임원 인사 시행">x</a></dd></dl>')
+        r = sk_news.parse_skgroup(skg)
+        self.assertEqual(r[0]["url"], "https://www.sk.co.kr/ko/media/news_view.jsp?idx=1786")
+        self.assertEqual(r[0]["title"], "SK그룹, 2027년 조직 개편 및 임원 인사 시행")
+
+    def test_perspective_rules(self):
+        cfg = sk_news.load_config()
+        self.assertEqual(sk_news.perspectives_in("SK그룹, 2027년 조직 개편 및 임원 인사 시행", cfg), ["org"])
+        self.assertIn("security", sk_news.perspectives_in("SKT 유심 해킹 과징금", cfg))
+        self.assertEqual(set(sk_news.perspectives_in("SK스퀘어, FSK L&S 지분 768억원에 매각", cfg)),
+                         {"strategy", "finance"})
+        self.assertEqual(sk_news.perspectives_in("SK, 취약계층에 김치 전달", cfg), [])
+
 
 class CollectTests(unittest.TestCase):
     def test_filters_media_dedupes_and_is_partial_on_failure(self):
@@ -128,3 +149,23 @@ class CollectTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class AnalysisNoteTests(unittest.TestCase):
+    """config/sk_analysis/*.json: Claude-written notes must carry author, date, limits and https evidence."""
+
+    def test_notes_are_labelled_and_sourced(self):
+        from pathlib import Path
+        files = sorted((Path(__file__).resolve().parent.parent / "config" / "sk_analysis").glob("*.json"))
+        self.assertTrue(files)
+        for f in files:
+            a = json.loads(f.read_text(encoding="utf-8"))
+            self.assertEqual(f.stem, a["week"])
+            self.assertTrue(a["author"] and a["writtenKst"] and a["limits"] and a["method"])
+            self.assertEqual({s["key"] for s in a["sections"]}, {"strategy", "org", "finance", "ai", "security"})
+            self.assertEqual([i["key"] for i in a["insights"]], ["top", "ciso"])
+            for blk in [g for s in a["sections"] for g in s["groups"]] + a["insights"]:
+                for p in blk["points"]:
+                    self.assertTrue(p["text"])
+                    for u in p.get("evidence", []):
+                        self.assertTrue(u.startswith("https://"), u)

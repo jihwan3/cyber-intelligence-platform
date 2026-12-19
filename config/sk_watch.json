@@ -12,6 +12,16 @@
    "home": "https://www.sknetworks.com/pr/news-room"
   },
   {
+   "id": "skgroup",
+   "name": "SK 공식 홈페이지 뉴스",
+   "kind": "skgroup_html",
+   "official": true,
+   "filter": false,
+   "url": "https://www.sk.co.kr/ko/media/load_news_list_pc.jsp?pageNo=1",
+   "home": "https://www.sk.co.kr/ko/media/news.jsp",
+   "default_company": "skgroup"
+  },
+  {
    "id": "sktelecom",
    "name": "SK텔레콤 뉴스룸",
    "kind": "rss",
@@ -117,6 +127,72 @@
     "https://marketin.edaily.co.kr/News/List?c=DM21"
    ],
    "home": "https://marketin.edaily.co.kr/"
+  },
+  {
+   "id": "ceoscore",
+   "name": "CEO스코어데일리",
+   "kind": "ceoscore_html",
+   "official": false,
+   "filter": true,
+   "url": "https://www.ceoscoredaily.com/all",
+   "extra_urls": [
+    "https://www.ceoscoredaily.com/governance",
+    "https://www.ceoscoredaily.com/ceo"
+   ],
+   "home": "https://www.ceoscoredaily.com/"
+  },
+  {
+   "id": "bloter",
+   "name": "블로터",
+   "kind": "rss",
+   "official": false,
+   "filter": true,
+   "url": "https://cdn.bloter.net/rss/gns_allArticle.xml",
+   "home": "https://www.bloter.net/"
+  },
+  {
+   "id": "bizwatch",
+   "name": "비즈워치",
+   "kind": "rss",
+   "official": false,
+   "filter": true,
+   "url": "https://news.bizwatch.co.kr/rss/service/industry",
+   "extra_urls": [
+    "https://news.bizwatch.co.kr/rss/service/finance",
+    "https://news.bizwatch.co.kr/rss/service/market"
+   ],
+   "home": "https://news.bizwatch.co.kr/"
+  },
+  {
+   "id": "insightkorea",
+   "name": "인사이트코리아",
+   "kind": "rss",
+   "official": false,
+   "filter": true,
+   "url": "https://cdn.insightkorea.co.kr/rss/gn_rss_allArticle.xml",
+   "home": "https://www.insightkorea.co.kr/"
+  },
+  {
+   "id": "sisajournal_e",
+   "name": "시사저널e",
+   "kind": "rss",
+   "official": false,
+   "filter": true,
+   "url": "https://cdn.sisajournal-e.com/rss/gns_allArticle.xml",
+   "home": "https://www.sisajournal-e.com/"
+  },
+  {
+   "id": "dealsitetv",
+   "name": "딜사이트TV (데일리임팩트)",
+   "kind": "rss",
+   "official": false,
+   "filter": true,
+   "url": "https://news.dealsitetv.com/rss/453000.xml",
+   "extra_urls": [
+    "https://news.dealsitetv.com/rss/457000.xml",
+    "https://news.dealsitetv.com/rss/456000.xml"
+   ],
+   "home": "https://news.dealsitetv.com/"
   }
  ],
  "companies": [
@@ -404,6 +480,175 @@
    "name": "딜사이트플러스",
    "url": "https://dealsiteplus.co.kr/",
    "reason": "robots.txt가 모든 자동 수집기(User-agent: *)에 Disallow: / (2026-12-19 확인)."
+  },
+  {
+   "name": "비즈니스포스트",
+   "url": "https://www.businesspost.co.kr/",
+   "reason": "RSS가 GitHub Actions 실행 환경에서 HTTP 403 (2026-12-19 확인). 차단을 우회하지 않는다."
+  },
+  {
+   "name": "톱데일리",
+   "url": "https://www.topdaily.kr/",
+   "reason": "robots.txt가 모든 자동 수집기(User-agent: *)에 Disallow: / (2026-12-19 확인)."
+  },
+  {
+   "name": "뉴스톱",
+   "url": "https://www.newstof.com/",
+   "reason": "HTTPS 인증서가 도메인과 일치하지 않아 안전한 연결을 확인할 수 없음(2026-12-19 확인). 인증서 검증을 끄지 않는다."
+  },
+  {
+   "name": "sknews.sk.com",
+   "url": "https://sknews.sk.com/",
+   "reason": "도메인이 존재하지 않음(DNS 조회 실패, 2026-12-19 확인). SK 공식 홈페이지 뉴스(sk.co.kr)를 대신 수집한다."
+  },
+  {
+   "name": "DART 전자공시 웹사이트",
+   "url": "https://dart.fss.or.kr/",
+   "reason": "자동 접속 시 서버가 연결을 끊음(2026-12-19 확인). 재무 수치는 금융감독원 OpenDART API(무료 인증키)로 가져온다."
+  },
+  {
+   "name": "KIND (한국거래소 공시)",
+   "url": "https://kind.krx.co.kr/",
+   "reason": "웹 방화벽이 자동 접속을 차단(2026-12-19 확인). 같은 공시는 OpenDART로 확인한다."
+  },
+  {
+   "name": "기업집단포털 (공정위)",
+   "url": "https://www.egroup.go.kr/",
+   "reason": "공개 목록 대부분이 검색 양식·스크립트로만 제공되고 주요 조회 경로를 robots.txt가 막음(2026-12-19 확인). 기사형 갱신 출처가 아님."
+  }
+ ],
+ "financials": {
+  "company": "SK네트웍스",
+  "stock_code": "001740",
+  "source": "금융감독원 OpenDART API (fnlttSinglAcnt, 단일회사 주요계정)",
+  "note": "올해 가장 최근 정기보고서(1분기·반기·3분기·사업보고서)의 1월부터 누적 금액. 전년 동기는 같은 보고서에 공시된 전기 금액."
+ },
+ "perspectives": [
+  {
+   "key": "strategy",
+   "label": "전략",
+   "desc": "사업 재편·포트폴리오·신사업·M&A 방향",
+   "keywords": [
+    "전략",
+    "비전",
+    "재편",
+    "리밸런싱",
+    "포트폴리오",
+    "신사업",
+    "진출",
+    "확장",
+    "합병",
+    "분할",
+    "매각",
+    "인수",
+    "지주",
+    "구조조정",
+    "밸류업",
+    "중장기",
+    "사업 모델",
+    "성장"
+   ]
+  },
+  {
+   "key": "org",
+   "label": "인사·조직",
+   "desc": "경영진·임원 인사, 조직 개편, 이사회",
+   "keywords": [
+    "인사",
+    "임원",
+    "사장",
+    "대표이사",
+    "CEO",
+    "선임",
+    "내정",
+    "승진",
+    "퇴임",
+    "조직개편",
+    "조직 개편",
+    "부회장",
+    "회장",
+    "이사회",
+    "사외이사",
+    "희망퇴직",
+    "영입",
+    "수펙스",
+    "리더십"
+   ]
+  },
+  {
+   "key": "finance",
+   "label": "재무·투자",
+   "desc": "실적·자본 정책·지분 거래·신용",
+   "keywords": [
+    "실적",
+    "매출",
+    "영업이익",
+    "순이익",
+    "적자",
+    "흑자",
+    "배당",
+    "자사주",
+    "투자",
+    "지분",
+    "인수",
+    "매각",
+    "신용등급",
+    "회사채",
+    "차입",
+    "유상증자",
+    "주가",
+    "IPO",
+    "상장",
+    "억원",
+    "조원",
+    "손실"
+   ]
+  },
+  {
+   "key": "ai",
+   "label": "AI·AX",
+   "desc": "AI 사업·AI 전환(AX)·데이터센터·반도체",
+   "keywords": [
+    "AI",
+    "인공지능",
+    "AX",
+    "DX",
+    "디지털 전환",
+    "데이터센터",
+    "HBM",
+    "반도체",
+    "클라우드",
+    "자동화",
+    "에이전트",
+    "에이전틱",
+    "LLM",
+    "생성형",
+    "로봇",
+    "GPU",
+    "메모리",
+    "Memory"
+   ]
+  },
+  {
+   "key": "security",
+   "label": "정보보호",
+   "desc": "보안 사고·개인정보·규제·보안 사업",
+   "keywords": [
+    "보안",
+    "정보보호",
+    "해킹",
+    "유출",
+    "개인정보",
+    "침해",
+    "랜섬웨어",
+    "사이버",
+    "유심",
+    "USIM",
+    "과징금",
+    "개인정보위",
+    "제로트러스트",
+    "보안사고"
+   ]
   }
  ]
 }

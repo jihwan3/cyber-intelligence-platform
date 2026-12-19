@@ -4,8 +4,9 @@ import { Badge, ErrorState, Loading, PageHeader } from "@/components/ui";
 import { safeHref, useJson } from "@/lib/data";
 
 /* SK 전략 인텔리전스 — weekly SK digests built from public headlines (cip/collectors/sk_news.py,
-   keyword rules, no generated analysis) plus the one archived analysis issue (VOL. 001). Every week
-   stays selectable in the 발행 회차 menu. */
+   keyword rules), SK네트웍스 financial summary from OpenDART (cip/collectors/dart_fin.py), rule-based
+   perspective groupings, and — only for weeks where one was written on request — a Claude-written
+   analysis (config/sk_analysis/<week>.json), labelled as such. Plus the archived VOL. 001 issue. */
 
 interface Item { label?: string; title?: string; text?: string; value?: string }
 interface Table { title?: string; headers: string[]; rows: string[][] }
@@ -21,18 +22,33 @@ interface Report {
   date: string; edition: string; asOf?: string; period?: string; status?: string; headline?: string;
   limitations?: string; metrics?: Item[]; sections: Section[];
 }
-interface IssueMeta { id: string; kind: "digest" | "archive"; date: string; edition: string; period?: string; status: string; total: number | null; partial: boolean }
+interface IssueMeta { id: string; kind: "digest" | "archive"; date: string; edition: string; period?: string; status: string; total: number | null; partial: boolean; analysis?: boolean }
+interface FinVal { cum: number | null; prev_cum: number | null; account?: string; period?: string }
+interface Financials {
+  lastStatus: string | null; lastNote: string | null; lastSuccessKst: string | null; company: string; source: string; note: string;
+  data: null | { company: string; year: number; label: string; span: string; rceptNo: string | null; fetchedAt: string;
+    values: Partial<Record<"CFS" | "OFS", Partial<Record<"revenue" | "operating_income", FinVal>>>> };
+}
+interface Ref { url: string; title?: string; date?: string; source?: string }
+interface Point { text: string; evidence?: string[]; refs?: Ref[] }
+interface Analysis {
+  week: string; period: string; author: string; writtenKst: string; method: string; limits: string[]; headline: string;
+  sections: { key: string; title: string; groups: { scope: string; points: Point[] }[] }[];
+  insights: { key: string; title: string; points: Point[] }[];
+}
+interface Persp { key: string; label: string; desc: string; n: number; sknetworks: number; group: number; previous: number | null; topCompanies: Count[]; items: DItem[] }
 interface SourceState { id: string; name: string; home: string; official: boolean; status: "ok" | "error" | null; lastError: string | null; lastSuccessKst: string | null; count: number | null; newest: string | null }
 interface Index {
   meta: { schedule: string; collectionStart: string | null; lastAttemptKst: string | null; lastSuccessKst: string | null;
-    lastStatus: string | null; sources: SourceState[]; excluded?: { name: string; url: string; reason: string }[]; groups: string[]; topics: string[]; note: string };
+    lastStatus: string | null; financials?: Financials; sources: SourceState[]; excluded?: { name: string; url: string; reason: string }[]; groups: string[]; topics: string[]; note: string };
   issues: IssueMeta[];
 }
 interface Count { label: string; n: number }
-interface DItem { title: string; url: string; date: string; source: string; official: boolean; companies: string[]; groups: string[]; topics: string[] }
+interface DItem { title: string; url: string; date: string; source: string; official: boolean; companies: string[]; groups: string[]; topics: string[]; perspectives?: string[] }
 interface Digest {
   kind: "digest"; id: string; date: string; period: string; status: string; coverage: string; total: number; official: number;
   media: number; previousTotal: number | null; byGroup: Count[]; byCompany: Count[]; byTopic: Count[]; bySource: Count[]; items: DItem[];
+  perspectives?: Persp[]; analysis?: Analysis | null;
 }
 type Payload = Digest | (Report & { kind: "archive"; id: string });
 const list = <T,>(v: T[] | undefined | null): T[] => (Array.isArray(v) ? v : []);
@@ -187,6 +203,164 @@ function CountBars({ title, rows }: { title: string; rows: Count[] }) {
   );
 }
 
+/* 억원 with one decimal for amounts under 1조, 조원 above. */
+const won = (v: number | null | undefined) => {
+  if (v === null || v === undefined) return "—";
+  const eok = v / 1e8;
+  return Math.abs(eok) >= 10000 ? `${(eok / 10000).toFixed(2)}조원` : `${nf.format(Math.round(eok))}억원`;
+};
+const yoy = (v: FinVal | undefined) => {
+  if (!v || v.cum === null || v.prev_cum === null || v.prev_cum === 0) return null;
+  if (v.prev_cum < 0 || v.cum < 0) return v.cum >= 0 ? "흑자 전환" : v.prev_cum >= 0 ? "적자 전환" : "적자 지속";
+  const r = (v.cum / v.prev_cum - 1) * 100;
+  return `${r >= 0 ? "+" : ""}${r.toFixed(1)}%`;
+};
+
+function FinancialStrip({ f }: { f?: Financials }) {
+  if (!f) return null;
+  const d = f.data;
+  const cells: [string, FinVal | undefined][] = [
+    ["연결 매출", d?.values.CFS?.revenue], ["별도 매출", d?.values.OFS?.revenue],
+    ["연결 영업이익", d?.values.CFS?.operating_income], ["별도 영업이익", d?.values.OFS?.operating_income],
+  ];
+  const notConfigured = !d && f.lastStatus === "skipped";
+  const rcp = d?.rceptNo && /^\d{14}$/.test(d.rceptNo) ? `https://dart.fss.or.kr/dsaf001/main.do?rcpNo=${d.rceptNo}` : null;
+  return (
+    <section aria-label={`${f.company} 재무 요약`} className="card mb-5 rounded-2xl border border-line bg-surface p-5">
+      <div className="mb-3 flex flex-wrap items-baseline gap-x-3 gap-y-1">
+        <h2 className="text-base font-bold text-ink">{f.company} {d ? `${d.year}년 ${d.label}` : "재무 요약"}</h2>
+        {d && <span className="text-xs text-ink-3">{d.year}년 {d.span} 누적 · 전년 동기 대비</span>}
+        <span className="ml-auto text-xs text-ink-3">
+          {d ? <>출처 OpenDART{rcp && <> · <a href={rcp} target="_blank" rel="noopener noreferrer" className="hover:underline">공시 원문 ↗</a></>} · 확인 {day(f.lastSuccessKst)}</>
+            : notConfigured ? <Badge tone="unknown">미설정</Badge> : f.lastStatus ? <Badge tone="urgent">확인 실패</Badge> : <Badge tone="unknown">수집 전</Badge>}
+        </span>
+      </div>
+      <div className="grid grid-cols-2 gap-2 sm:gap-3 xl:grid-cols-4">
+        {cells.map(([k, v]) => {
+          const ch = yoy(v);
+          return (
+            <article key={k} className="rounded-xl border border-line bg-surface-2/50 p-3 sm:p-4">
+              <Kicker>{k}</Kicker>
+              <div className="tnum mt-2 text-[19px] font-bold leading-none tracking-tight text-ink sm:text-[24px]">{won(v?.cum)}</div>
+              <p className="tnum mt-1 text-xs text-ink-2">{v ? `전년 동기 ${won(v.prev_cum)}${ch ? ` · ${ch}` : ""}` : d ? "공시에서 확인되지 않음" : "—"}</p>
+            </article>
+          );
+        })}
+      </div>
+      <p className="mt-3 text-xs leading-relaxed text-ink-3">
+        {d ? f.note : notConfigured
+          ? "금융감독원 OpenDART API 인증키(무료)가 등록되면 다음 수집부터 표시됩니다. 수치를 임의로 채우지 않습니다."
+          : f.lastNote ?? "아직 수집 기록이 없습니다."}
+      </p>
+    </section>
+  );
+}
+
+function Evidence({ p, items }: { p: Point; items: Map<string, DItem> }) {
+  const refs: Ref[] = p.refs ?? (p.evidence ?? []).map((url) => ({ url }));
+  const list2 = refs.map((r) => ({ u: r.url, h: safeHref(r.url), it: items.get(r.url) ?? (r.source ? r as DItem : undefined) }))
+    .filter((x) => x.h);
+  if (!list2.length) return null;
+  return (
+    <span className="ml-1 inline-flex flex-wrap gap-1 align-middle">
+      {list2.map(({ u, h, it }, i) => (
+        <a key={u} href={h!} target="_blank" rel="noopener noreferrer nofollow" title={it ? `${it.source} · ${it.date} · ${it.title}` : u}
+          className="rounded border border-line px-1 text-[10px] leading-4 text-ink-3 hover:text-ink">{it?.source ?? `근거 ${i + 1}`}</a>
+      ))}
+    </span>
+  );
+}
+
+function AnalysisView({ a, items }: { a: Analysis; items: Map<string, DItem> }) {
+  const [tab, setTab] = useState(a.sections[0]?.key ?? "");
+  const sec = a.sections.find((x) => x.key === tab) ?? a.sections[0];
+  return (
+    <section className="grid gap-4 border-b border-line p-6 sm:p-8" aria-label="Claude 분석">
+      <div className="flex flex-wrap items-center gap-2">
+        <h2 className="text-lg font-bold text-ink">관점별 분석</h2>
+        <Badge tone="info">{a.author} 작성 · {a.writtenKst}</Badge>
+        <span className="text-xs text-ink-3">자동 생성 아님 · 요청 시 작성</span>
+      </div>
+      <p className="rounded-xl border border-line bg-accent-wash/40 p-4 text-sm font-medium leading-relaxed text-ink">{a.headline}</p>
+      <div className="grid gap-3 lg:grid-cols-2">
+        {a.insights.map((ins) => (
+          <article key={ins.key} className="rounded-xl border border-line bg-surface-2/50 p-4">
+            <Kicker>{ins.title}</Kicker>
+            <ol className="mt-2 grid list-decimal gap-2 pl-4 text-sm leading-relaxed text-ink-2 marker:text-ink-3">
+              {ins.points.map((p, i) => <li key={i}>{p.text}<Evidence p={p} items={items} /></li>)}
+            </ol>
+          </article>
+        ))}
+      </div>
+      <div role="tablist" aria-label="분석 관점" className="flex flex-wrap gap-1.5">
+        {a.sections.map((x) => (
+          <button key={x.key} role="tab" aria-selected={x.key === sec?.key} onClick={() => setTab(x.key)}
+            className={`rounded-full border px-3 py-1 text-sm ${x.key === sec?.key ? "border-accent bg-accent-wash text-ink" : "border-line text-ink-2 hover:text-ink"}`}>
+            {x.title}
+          </button>
+        ))}
+      </div>
+      {sec && (
+        <div role="tabpanel" className="grid gap-3 md:grid-cols-2">
+          {sec.groups.map((g) => (
+            <article key={g.scope} className="rounded-xl border border-line p-4">
+              <h3 className="text-sm font-semibold text-ink">{g.scope}</h3>
+              <ul className="mt-2 grid gap-2 text-sm leading-relaxed text-ink-2">
+                {g.points.map((p, i) => <li key={i} className="border-l-2 border-line pl-3">{p.text}<Evidence p={p} items={items} /></li>)}
+              </ul>
+            </article>
+          ))}
+        </div>
+      )}
+      <details className="text-xs text-ink-3">
+        <summary className="cursor-pointer select-none hover:text-ink-2">작성 방법과 한계</summary>
+        <p className="mt-1.5">{a.method}</p>
+        <ul className="mt-1 list-disc pl-4">{a.limits.map((l) => <li key={l}>{l}</li>)}</ul>
+      </details>
+    </section>
+  );
+}
+
+function PerspectiveBoard({ ps }: { ps: Persp[] }) {
+  const [open, setOpen] = useState<string | null>(null);
+  if (!ps.length) return null;
+  return (
+    <section className="grid gap-3 border-b border-line p-6 sm:p-8" aria-label="관점별 신호">
+      <div className="flex flex-wrap items-baseline gap-2">
+        <h2 className="text-lg font-bold text-ink">관점별 신호</h2>
+        <span className="text-xs text-ink-3">제목 키워드 규칙으로 자동 분류 · 해석 없음 · 한 기사가 여러 관점에 들어갈 수 있음</span>
+      </div>
+      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-5">
+        {ps.map((p) => (
+          <button key={p.key} onClick={() => setOpen(open === p.key ? null : p.key)} aria-expanded={open === p.key}
+            className={`rounded-xl border p-4 text-left transition-colors ${open === p.key ? "border-accent bg-accent-wash/40" : "border-line bg-surface-2/50 hover:border-accent/60"}`}>
+            <Kicker>{p.label}</Kicker>
+            <div className="tnum mt-2 text-[24px] font-bold leading-none text-ink">{p.n}<span className="ml-1 text-sm font-medium text-ink-3">건</span></div>
+            <p className="tnum mt-1 text-xs text-ink-2">SK네트웍스 계열 {p.sknetworks} · 그룹 {p.group}{p.previous !== null ? ` · 전주 ${p.previous}` : ""}</p>
+            <p className="mt-1 text-[11px] text-ink-3">{p.desc}</p>
+          </button>
+        ))}
+      </div>
+      {open && (() => {
+        const p = ps.find((x) => x.key === open)!;
+        return p.items.length === 0 ? <p className="text-sm text-ink-3">{p.label} 관점 키워드에 맞는 이번 회차 기사가 없습니다.</p> : (
+          <ul className="divide-y divide-line rounded-xl border border-line">
+            {p.items.map((x) => {
+              const h = safeHref(x.url);
+              return (
+                <li key={x.url} className="flex flex-wrap items-baseline gap-x-2 px-4 py-2 text-sm">
+                  <span className="tnum text-xs text-ink-3">{x.date}</span><span className="text-xs text-ink-3">{x.source}</span>
+                  {h ? <a href={h} target="_blank" rel="noopener noreferrer nofollow" className="text-ink hover:underline">{x.title} ↗</a> : <span className="text-ink">{x.title}</span>}
+                </li>
+              );
+            })}
+          </ul>
+        );
+      })()}
+    </section>
+  );
+}
+
 function DigestView({ d, meta }: { d: Digest; meta: Index["meta"] }) {
   const [group, setGroup] = useState("");
   const [topic, setTopic] = useState("");
@@ -195,6 +369,7 @@ function DigestView({ d, meta }: { d: Digest; meta: Index["meta"] }) {
     (!group || x.groups.includes(group)) && (!topic || x.topics.includes(topic)) &&
     (!kind || (kind === "official") === x.official)), [d, group, topic, kind]);
   const sel = "rounded-lg border border-line bg-surface-2 px-2.5 py-1.5 text-sm text-ink";
+  const byUrl = useMemo(() => new Map(d.items.map((x) => [x.url, x] as [string, DItem])), [d]);
   const kpis: [string, string, string][] = [
     ["수집 항목", String(d.total), d.previousTotal === null ? "전주 비교 기준 미확보" : `전주 ${d.previousTotal}건`],
     ["SK네트웍스 계열", String(d.byGroup.find((g) => g.label === "SK네트웍스 계열")?.n ?? 0), "제목에 계열사명이 있는 항목"],
@@ -215,6 +390,8 @@ function DigestView({ d, meta }: { d: Digest; meta: Index["meta"] }) {
       <div className="border-b border-line px-6 py-4 text-xs leading-relaxed text-ink-2 sm:px-8">
         <b className="text-ink">수집 범위</b> — {d.coverage}. {meta.note}
       </div>
+      {d.analysis && <AnalysisView a={d.analysis} items={byUrl} />}
+      <PerspectiveBoard ps={list(d.perspectives)} />
       <div className="grid gap-3 border-b border-line p-6 sm:p-8 lg:grid-cols-3">
         <CountBars title="회사별" rows={d.byCompany} />
         <CountBars title="주제별 (제목 키워드, 중복 분류)" rows={d.byTopic} />
@@ -305,14 +482,16 @@ export default function Page() {
   };
   const pos = current ? issues.indexOf(current) : -1;
   const label = (x: IssueMeta) => x.kind === "digest"
-    ? `${x.date} · SK 주간 동향 ${x.total ?? 0}건${x.status.startsWith("진행") ? " (진행 중)" : ""}${x.partial ? " · 부분 수집" : ""}`
+    ? `${x.date} · SK 주간 동향 ${x.total ?? 0}건${x.status.startsWith("진행") ? " (진행 중)" : ""}${x.partial ? " · 부분 수집" : ""}${x.analysis ? " · 분석 포함" : ""}`
     : `${x.date} · ${x.edition}`;
 
   return (
     <>
       <PageHeader title="SK 전략 인텔리전스" en="SK Strategic Intelligence"
-        desc="SK네트웍스와 SK그룹 주요 계열의 공개 소식을 공식 뉴스룸·언론 RSS·공개 기사 목록에서 모아 매주 회차로 정리합니다. 분류는 제목 키워드 규칙이며 분석·해석 문장은 만들지 않습니다."
+        desc="SK네트웍스와 SK그룹 주요 계열의 공개 소식을 공식 뉴스룸·언론 RSS·공개 기사 목록에서 모아 매주 회차로 정리합니다. 회사·주제·관점 분류는 제목 키워드 규칙으로 자동 처리하고, 관점별 분석은 요청 시 Claude가 작성해 작성자·작성일과 함께 표시합니다."
         right={<span className="text-xs text-ink-3">{m.schedule} · 마지막 수집 <b className="tnum text-ink-2">{day(m.lastSuccessKst)}</b></span>} />
+
+      <FinancialStrip f={m.financials} />
 
       <div role="note" className="mb-5 grid gap-2 rounded-2xl border border-line bg-surface-2 p-4 text-xs">
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
