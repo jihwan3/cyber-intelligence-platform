@@ -27,7 +27,7 @@ interface Day {
 }
 interface SourceState { id: string; name: string; home: string; jurisdiction: string; status: "ok" | "error" | null; lastError: string | null; count: number | null }
 interface Index {
-  meta: { schedule: string; lastSuccessKst: string | null; days: number; sources: SourceState[]; note: string;
+  meta: { schedule: string; lastAttemptKst: string | null; lastSuccessKst: string | null; lastStatus: string | null; days: number; sources: SourceState[]; note: string;
     excluded: { name: string; url: string; reason: string }[]; jurisdictions: { key: string; label: string }[];
     categories: { key: string; label: string }[] };
   issues: { id: string; date: string; total: number; analysis: boolean; byJurisdiction: Record<string, number> }[];
@@ -199,7 +199,7 @@ export default function Page() {
     <>
       <PageHeader title="정보보호 판례·정책" en="Privacy & Security Law Watch"
         desc="한국·미국·EU·일본 등의 정보보호·개인정보 관련 판결·재판, 제재·처분, 정책·입법 소식을 법원·감독기관·로펌·언론의 공개 출처에서 매일 모읍니다. 해외 기사는 '한국어로 보기'로 번역해 볼 수 있고, 국가별 분석과 Insight는 Claude가 매일 아침 작성합니다."
-        right={<span className="text-xs text-ink-3">{m.schedule} · 마지막 수집 <b className="tnum text-ink-2">{day(m.lastSuccessKst)}</b></span>} />
+        right={<span className="text-xs text-ink-3">{m.schedule} · 마지막 수집 <b className="tnum text-ink-2">{day(m.lastAttemptKst)}</b>{m.lastStatus === "partial" ? " (일부 출처 실패)" : m.lastStatus === "failed" ? " (실패)" : ""}</span>} />
 
       <div role="note" className="mb-5 grid gap-2 rounded-2xl border border-line bg-surface-2 p-4 text-xs">
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
