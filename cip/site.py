@@ -565,7 +565,7 @@ def strategic_bundle(con) -> tuple[dict, dict[str, dict]]:
             "topics": [t["label"] for t in cfg["topics"]] + ["기타"],
             "note": "공식 뉴스룸과 언론 RSS에서 SK 관련 제목·발행일·원문 링크만 수집합니다(기사 본문 미복제). "
                     "회사·주제 분류는 제목 키워드 규칙이며, 분석이나 해석은 포함하지 않습니다(AI 미사용). "
-                    "건수는 이 플랫폼이 수집한 7개 출처 기준이며 전체 보도량이 아닙니다."}
+                    "건수는 이 플랫폼이 수집한 출처 기준이며 전체 보도량이 아닙니다."}
     return {"meta": meta, "issues": index}, payloads
 
 

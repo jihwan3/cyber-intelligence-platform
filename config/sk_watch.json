@@ -1,13 +1,11 @@
 {
   "version": "SKW-1.0",
-  "note": "SK 주간 동향 설정. 공개 출처(공식 뉴스룸·언론 RSS)에서 제목·발행일·원문 링크만 3시간마다 수집하고, 회사·주제는 아래 키워드 규칙으로 분류한다. 분석·해석 문장은 생성하지 않는다(LLM 미사용). 출처 확인일 2026-12-19.",
+  "note": "SK 주간 동향 설정. 공개 출처(공식 뉴스룸·언론 RSS)에서 제목·발행일·원문 링크만 3시간마다 수집하고, 회사·주제는 아래 키워드 규칙으로 분류한다. 분석·해석 문장은 생성하지 않는다(LLM 미사용). 출처 확인일 2026-12-19. SK하이닉스 뉴스룸 피드는 GitHub Actions 실행 환경에서 HTTP 403으로 차단되어(2026-12-19 확인) 제외했다. SK하이닉스 소식은 언론 RSS로 수집한다.",
   "sources": [
     {"id": "sknetworks", "name": "SK네트웍스 뉴스룸", "kind": "sknetworks_html", "official": true, "filter": false,
      "url": "https://www.sknetworks.com/pr/news-room", "home": "https://www.sknetworks.com/pr/news-room"},
     {"id": "sktelecom", "name": "SK텔레콤 뉴스룸", "kind": "rss", "official": true, "filter": false,
      "url": "https://news.sktelecom.com/feed", "home": "https://news.sktelecom.com/", "default_company": "skt"},
-    {"id": "skhynix", "name": "SK하이닉스 뉴스룸", "kind": "rss", "official": true, "filter": false,
-     "url": "https://news.skhynix.co.kr/feed", "home": "https://news.skhynix.co.kr/", "default_company": "skhynix"},
     {"id": "skinno", "name": "SK이노베이션 뉴스룸", "kind": "rss", "official": true, "filter": false,
      "url": "https://askinno.com/feed", "home": "https://askinno.com/", "default_company": "skinno"},
     {"id": "yna_economy", "name": "연합뉴스 경제", "kind": "rss", "official": false, "filter": true,
