@@ -561,9 +561,10 @@ def strategic_bundle(con) -> tuple[dict, dict[str, dict]]:
                         "count": r["item_count"] if r else None, "newest": r["newest_item"] if r else None})
     meta = {"schedule": "3시간마다 수집 · 매주 토요일(일~토 기준) 회차 마감", "collectionStart": start_day.isoformat() if start_day else None,
             **_source_run(con, "sk_news"), "sources": sources,
+            "excluded": [{"name": x["name"], "url": x["url"], "reason": x["reason"]} for x in cfg.get("excluded_sources", [])],
             "groups": ["SK네트웍스 계열", "SK그룹 주요 계열"],
             "topics": [t["label"] for t in cfg["topics"]] + ["기타"],
-            "note": "공식 뉴스룸과 언론 RSS에서 SK 관련 제목·발행일·원문 링크만 수집합니다(기사 본문 미복제). "
+            "note": "공식 뉴스룸·언론 RSS·공개 기사 목록에서 SK 관련 제목·발행일·원문 링크만 수집합니다(기사 본문 미복제). "
                     "회사·주제 분류는 제목 키워드 규칙이며, 분석이나 해석은 포함하지 않습니다(AI 미사용). "
                     "건수는 이 플랫폼이 수집한 출처 기준이며 전체 보도량이 아닙니다."}
     return {"meta": meta, "issues": index}, payloads

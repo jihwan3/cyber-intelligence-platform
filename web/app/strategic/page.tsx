@@ -25,7 +25,7 @@ interface IssueMeta { id: string; kind: "digest" | "archive"; date: string; edit
 interface SourceState { id: string; name: string; home: string; official: boolean; status: "ok" | "error" | null; lastError: string | null; lastSuccessKst: string | null; count: number | null; newest: string | null }
 interface Index {
   meta: { schedule: string; collectionStart: string | null; lastAttemptKst: string | null; lastSuccessKst: string | null;
-    lastStatus: string | null; sources: SourceState[]; groups: string[]; topics: string[]; note: string };
+    lastStatus: string | null; sources: SourceState[]; excluded?: { name: string; url: string; reason: string }[]; groups: string[]; topics: string[]; note: string };
   issues: IssueMeta[];
 }
 interface Count { label: string; n: number }
@@ -199,7 +199,7 @@ function DigestView({ d, meta }: { d: Digest; meta: Index["meta"] }) {
     ["수집 항목", String(d.total), d.previousTotal === null ? "전주 비교 기준 미확보" : `전주 ${d.previousTotal}건`],
     ["SK네트웍스 계열", String(d.byGroup.find((g) => g.label === "SK네트웍스 계열")?.n ?? 0), "제목에 계열사명이 있는 항목"],
     ["공식 발표", String(d.official), "회사 뉴스룸 게시물"],
-    ["언론 보도", String(d.media), "연합뉴스·매일경제 RSS 중 SK 관련"],
+    ["언론 보도", String(d.media), "언론·자본시장 매체 중 제목에 SK 계열사명"],
   ];
   return (
     <>
@@ -311,7 +311,7 @@ export default function Page() {
   return (
     <>
       <PageHeader title="SK 전략 인텔리전스" en="SK Strategic Intelligence"
-        desc="SK네트웍스와 SK그룹 주요 계열의 공개 소식을 공식 뉴스룸과 언론 RSS에서 모아 매주 회차로 정리합니다. 분류는 제목 키워드 규칙이며 분석·해석 문장은 만들지 않습니다."
+        desc="SK네트웍스와 SK그룹 주요 계열의 공개 소식을 공식 뉴스룸·언론 RSS·공개 기사 목록에서 모아 매주 회차로 정리합니다. 분류는 제목 키워드 규칙이며 분석·해석 문장은 만들지 않습니다."
         right={<span className="text-xs text-ink-3">{m.schedule} · 마지막 수집 <b className="tnum text-ink-2">{day(m.lastSuccessKst)}</b></span>} />
 
       <div role="note" className="mb-5 grid gap-2 rounded-2xl border border-line bg-surface-2 p-4 text-xs">
@@ -326,6 +326,16 @@ export default function Page() {
           ))}
         </div>
         {failing.length > 0 && <p className="break-all text-ink-2">수집 실패: {failing.map((x) => `${x.name} (${x.lastError})`).join(" · ")}</p>}
+        {(m.excluded?.length ?? 0) > 0 && (
+          <details className="text-ink-3">
+            <summary className="cursor-pointer select-none hover:text-ink-2">수집하지 않는 출처 {m.excluded!.length}곳 · 사유</summary>
+            <ul className="mt-1.5 grid gap-1 pl-1">
+              {m.excluded!.map((x) => (
+                <li key={x.url}><b className="font-medium text-ink-2">{x.name}</b> — {x.reason}</li>
+              ))}
+            </ul>
+          </details>
+        )}
       </div>
 
       {!current ? <ErrorState error="표시할 회차가 없습니다." /> : (

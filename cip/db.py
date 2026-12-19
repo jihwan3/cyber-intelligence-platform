@@ -482,7 +482,7 @@ SOURCES = [
     ("legal_laws", "Law versions (국가법령정보센터, public law pages)", "legal_version",
      "https://www.law.go.kr/", None,
      "Public law information; only version metadata (number, dates, amendment type) is stored.", "weekly", 0),
-    ("sk_news", "SK 주간 동향 (public newsrooms + media RSS)", "strategic_digest",
+    ("sk_news", "SK 주간 동향 (public newsrooms, media RSS and public article lists)", "strategic_digest",
      "config/sk_watch.json", None,
      "Official newsrooms and media feeds; only title, date and link are stored, with attribution.", "3h", 0),
 ]

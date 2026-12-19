@@ -61,6 +61,40 @@ class ClassifyTests(unittest.TestCase):
         with self.assertRaises(sk_news.SourceError):
             sk_news.parse_sknetworks('<a href="/pr/news-room/abcdefghij">no title</a>')
 
+    def test_hankyung_free_list_takes_date_from_article_id(self):
+        html = ('<ul class="news-list"><li><h3 class="news-tit"><a href="https://marketinsight.hankyung.com/article/'
+                '202612188381r">SK이노, 인천석화 지분 매각</a></h3><p class="lead">본문 요약</p></li></ul>')
+        r = sk_news.parse_hankyung(html)
+        self.assertEqual(len(r), 1)
+        self.assertEqual(r[0]["url"], "https://marketinsight.hankyung.com/article/202612188381r")
+        self.assertEqual(r[0]["published"], datetime(2026, 12, 17, 15, 0, tzinfo=timezone.utc))  # 12-18 00:00 KST
+        with self.assertRaises(sk_news.SourceError):
+            sk_news.parse_hankyung('<a href="/article/123">x</a>')
+
+    def test_edaily_list_pairs_title_with_its_date_and_time(self):
+        html = ('<h4><a href="/News/Read?newsId=0111"><span class=""></span>SK스퀘어 지분 매각</a></h4>'
+                '<span><a href="/News/Read?newsId=0111">요약</a></span><ul class="date_area"><li>기자</li>'
+                '<li>2026.12.18</li><li>오후 01:05</li></ul>'
+                '<a href="/News/Read?newsId=0222">다른 기사</a><ul><li>2026.12.17</li></ul>')
+        r = sk_news.parse_edaily(html)
+        self.assertEqual([x["url"][-4:] for x in r], ["0111", "0222"])
+        self.assertEqual(r[0]["title"], "SK스퀘어 지분 매각")
+        self.assertEqual(r[0]["published"], datetime(2026, 12, 18, 4, 5, tzinfo=timezone.utc))   # 13:05 KST
+        self.assertEqual(r[1]["published"], datetime(2026, 12, 16, 15, 0, tzinfo=timezone.utc))
+
+    def test_english_newsroom_aliases(self):
+        cfg = sk_news.load_config()
+        self.assertEqual(sk_news.companies_in("SK hynix Wins Major Honor at GSA Awards", cfg), ["skhynix"])
+        self.assertIn("award", sk_news.topics_in("SK hynix Wins Major Honor at GSA Awards", cfg))
+
+    def test_config_excludes_robots_disallowed_sites(self):
+        cfg = sk_news.load_config()
+        hosts = sk_news.source_hosts(cfg)
+        for h in ("www.thebell.co.kr", "dealsiteplus.co.kr", "news.skhynix.co.kr"):
+            self.assertNotIn(h, hosts)
+        self.assertEqual({x["url"] for x in cfg["excluded_sources"]} >= {"https://www.thebell.co.kr/",
+                         "https://dealsiteplus.co.kr/"}, True)
+
 
 class CollectTests(unittest.TestCase):
     def test_filters_media_dedupes_and_is_partial_on_failure(self):

@@ -28,8 +28,12 @@ def load_config(path: Path | None = None) -> dict:
     return json.loads((path or ROOT / "config" / "sk_watch.json").read_text(encoding="utf-8"))
 
 
+def source_urls(s: dict) -> list[str]:
+    return [s["url"], *s.get("extra_urls", [])]
+
+
 def source_hosts(cfg: dict) -> frozenset[str]:
-    return frozenset(urllib.parse.urlsplit(s["url"]).hostname for s in cfg["sources"])
+    return frozenset(urllib.parse.urlsplit(u).hostname for s in cfg["sources"] for u in source_urls(s))
 
 
 # ---------------------------------------------------------------- classification (pure)
@@ -99,6 +103,56 @@ def parse_sknetworks(html: str) -> list[dict]:
     return out
 
 
+HK_ITEM = re.compile(r'<h3 class="news-tit">\s*<a href="(https://marketinsight\.hankyung\.com/article/(\d{8})\w*)">\s*(.*?)\s*</a>', re.S)
+
+
+def parse_hankyung(html: str) -> list[dict]:
+    """한경 마켓인사이트 free-news list. The list page is allowed by robots.txt; article pages
+    (/article/) are not fetched, only linked. The article id starts with its YYYYMMDD date."""
+    out = []
+    for url, ymd, title in HK_ITEM.findall(html):
+        try:
+            pub = datetime(int(ymd[:4]), int(ymd[4:6]), int(ymd[6:]), tzinfo=KST).astimezone(timezone.utc)
+        except ValueError:
+            pub = None
+        out.append({"url": url, "title": intel.clean_text(title, intel.TITLE_MAX), "published": pub, "hint": None})
+    if not out and "/article/" in html:
+        raise SourceError("한경 마켓인사이트: 기사 목록 구조를 인식하지 못함")
+    return out
+
+
+ED_TITLE = re.compile(r'<a href="/News/Read\?newsId=(\d+)">(?:<span[^>]*></span>)?([^<]{2,300})</a>')
+ED_DATE = re.compile(r"<li>(20\d\d)\.(\d\d)\.(\d\d)</li>(?:<li>(오전|오후) (\d\d):(\d\d)</li>)?")
+
+
+def parse_edaily(html: str) -> list[dict]:
+    """이데일리 마켓인 list page: title anchor per newsId, then a date_area with date and time (KST)."""
+    hits, seen = [], set()
+    for m in ED_TITLE.finditer(html):
+        if m.group(1) not in seen:
+            seen.add(m.group(1))
+            hits.append(m)
+    out = []
+    for i, m in enumerate(hits):
+        end = hits[i + 1].start() if i + 1 < len(hits) else len(html)
+        d = ED_DATE.search(html, m.end(), end)
+        pub = None
+        if d:
+            hh = int(d.group(5) or 0) % 12 + (12 if d.group(4) == "오후" else 0)
+            pub = datetime(int(d.group(1)), int(d.group(2)), int(d.group(3)), hh, int(d.group(6) or 0),
+                           tzinfo=KST).astimezone(timezone.utc)
+        out.append({"url": f"https://marketin.edaily.co.kr/News/Read?newsId={m.group(1)}",
+                    "title": intel.clean_text(m.group(2), intel.TITLE_MAX), "published": pub, "hint": None})
+    if not out and "newsId=" in html:
+        raise SourceError("이데일리 마켓인: 기사 목록 구조를 인식하지 못함")
+    return out
+
+
+PARSERS = {"sknetworks_html": lambda b: parse_sknetworks(b.decode("utf-8", "replace")),
+           "hankyung_html": lambda b: parse_hankyung(b.decode("utf-8", "replace")),
+           "edaily_html": lambda b: parse_edaily(b.decode("utf-8", "replace"))}
+
+
 def parse_rss(body: bytes) -> list[dict]:
     try:
         items = intel.parse_feed(body, naive_tz="+09:00")
@@ -130,11 +184,23 @@ def collect(con, http: HttpClient, rec: RunRecorder, cfg: dict | None = None, no
         with transaction(con):
             _source_state(con, s, now_s)
         try:
-            res = http.get(s["url"], max_bytes=6 * 1024 * 1024)
-            st.http_requests += 1
-            st.attempts += res.attempts
-            rows = parse_sknetworks(res.body.decode("utf-8", "replace")) if s["kind"] == "sknetworks_html" \
-                else parse_rss(res.body)
+            rows, page_errors = [], []
+            parse = PARSERS.get(s["kind"], parse_rss)
+            for u in source_urls(s):                       # extra_urls: more list pages of the same site
+                try:
+                    res = http.get(u, max_bytes=6 * 1024 * 1024)
+                    st.http_requests += 1
+                    st.attempts += res.attempts
+                    rows += parse(res.body)
+                except (FetchError, SourceError) as e:
+                    if len(source_urls(s)) == 1:
+                        raise
+                    rec.error("fetch" if isinstance(e, FetchError) else "parse", e, u)
+                    page_errors.append(f"{u}: {str(e)[:120]}")
+            if page_errors and len(page_errors) == len(source_urls(s)):
+                raise SourceError("모든 목록 페이지 실패: " + " | ".join(page_errors))
+            for pe in page_errors:
+                st.notes.append(f"{s['id']}: page error (other pages kept): {pe}")
             if not rows:
                 raise SourceError("항목이 0건으로 확인됨 (구조 변경 가능성)")
         except (FetchError, SourceError) as e:
