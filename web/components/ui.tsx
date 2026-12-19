@@ -37,9 +37,11 @@ export function Badge({ tone, children, title }: { tone: Tone; children: ReactNo
 
 export const STATUS_TONE: Record<Status, Tone> = {
   Healthy: "healthy", Delayed: "high", Degraded: "urgent", Failed: "emergency", Unknown: "unknown",
+  "Not configured": "unknown",
 };
 const STATUS_KO: Record<Status, string> = {
   Healthy: "정상", Delayed: "지연", Degraded: "일부 장애", Failed: "실패", Unknown: "확인 불가",
+  "Not configured": "미설정",
 };
 export function StatusBadge({ status }: { status: Status }) {
   return <Badge tone={STATUS_TONE[status] ?? "unknown"}>{status} · {STATUS_KO[status] ?? status}</Badge>;

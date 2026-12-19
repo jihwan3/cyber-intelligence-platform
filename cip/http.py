@@ -92,7 +92,8 @@ def validate_url(url: str, allowed_hosts: frozenset[str] = ALLOWED_HOSTS,
 
 # Request headers that carry credentials. urllib copies request headers onto a redirect, so
 # these are dropped whenever a redirect leaves the original host.
-SENSITIVE_HEADERS = frozenset({"apikey", "authorization", "cookie", "proxy-authorization"})
+SENSITIVE_HEADERS = frozenset({"apikey", "authorization", "cookie", "proxy-authorization",
+                               "x-vercel-protection-bypass"})
 
 
 class _SafeRedirect(urllib.request.HTTPRedirectHandler):

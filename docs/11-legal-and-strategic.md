@@ -6,7 +6,9 @@
 
 | 구성 | 데이터 | 갱신 |
 |---|---|---|
-| 주요 개정·예정 시행, 주요 법령 4개 | `config/legal.json` (`milestones`, `laws`) | 수동. 화면에 판본 확인 기준일(`baseline_date`)을 표시 |
+| 주요 법령 4개의 판본(시행일·법률 번호·공포일·개정 구분) | `cip/collectors/laws.py` → `legal_law_checks` (source_id `legal_laws`) | **매주** 국가법령정보센터 현행 법령 페이지(`https://www.law.go.kr/법령/<약칭>`)에서 자동 확인. API 키 불필요. 기준값과 다르면 '기준일 이후 변경 감지' 표시 |
+| 주요 개정·예정 시행 | `config/legal.json` (`milestones`) | 상태는 빌드 때 계산: 시행일 전 '시행 예정', 이후 현행 판본 번호와 대조해 '시행 (현행 판본 확인)' 또는 '원문 확인 필요'. 시행 예정 판본 자체는 공개 페이지로 확인할 수 없음 |
+| 법령 요약 문구 | `config/legal.json` (`laws[].summary`) | 수동 |
 | 제도·인증 11개 | `config/legal.json` (`programs`) | 수동 |
 | 기관 자료실 | `cip/collectors/legal.py` → `legal_documents` 테이블 | 3시간마다 수집 (source_id `legal`) |
 
@@ -22,9 +24,21 @@
 
 ## SK 전략 인텔리전스 (`/strategic/`)
 
-- 원본 'SK STRATEGIC INTELLIGENCE BRIEF VOL. 001 · 확장 개정판(2026-12-12 회차)'을 그대로 보존한 **보관본**이다.
-  - 데이터 파일은 `web/lib/strategic-vol001.json`이다.
-  - 원본과 내용이 같은지 SHA-256으로 확인했다.
-- 이 플랫폼이 수집하거나 생성한 데이터가 아니다. 원본의 '매주 토요일 21:00 KST' 발행은 여기서 운영되지 않는다.
-  - 화면 상단에 '보관본 · 자동 갱신 안 됨 · 개인 전략 분석'을 표시한다.
-- 공개 범위: 원본은 Vercel 로그인으로 보호되어 있었다. 이 사이트와 저장소는 공개이며, 사용자가 이를 알고 추가를 결정했다(2026-12-19).
+- `cip/collectors/strategic.py`(source_id `strategic`)가 **매주** 원본 페이지를 가져와 `const strategicReports=[...]` 데이터를 그대로 읽습니다.
+  - 회차별(발행일 기준)로 `strategic_reports` 테이블에 보관합니다. 원본에서 사라진 회차도 여기서는 지우지 않습니다.
+  - 같은 회차를 원본이 고치면 내용을 갱신하고 `revised_at`을 기록합니다.
+  - 이 플랫폼은 분석 문장을 생성하거나 수정하지 않습니다(LLM 미사용, 0원 운영 유지).
+- 화면의 '발행 회차' 드롭다운과 '이전 회차 / 다음 회차' 버튼으로 보관된 모든 회차를 볼 수 있습니다. `?v=YYYY-MM-DD`로 특정 회차에 링크할 수 있습니다.
+- 최초 회차 VOL.001(2026-12-12)은 `config/strategic.json`의 `seed`로 저장소에 포함합니다. 원본 데이터와 정렬 기준 SHA-256이 같은지 확인했습니다.
+- **원본 접근:** 원본은 Vercel Deployment Protection(로그인)으로 보호됩니다.
+  - 자동 수집에는 Vercel의 'Protection Bypass for Automation' 비밀값이 필요하며, GitHub Actions secret `VERCEL_AUTOMATION_BYPASS_SECRET`으로 전달합니다.
+  - 비밀값은 원본 호스트에만 `x-vercel-protection-bypass` 헤더로 보내고, 다른 호스트로 리디렉션되면 제거합니다. 로그에는 남기지 않습니다.
+  - 비밀값이 없으면 실행을 `skipped`(not configured)로 한 주에 한 번 기록합니다. 시스템 상태에는 '미설정'으로 표시되며 전체 상태 판정에서는 제외됩니다.
+- 원본이 새 회차를 발행하지 않은 주에는 새 회차가 생기지 않습니다.
+
+## 주간 실행 규칙 (`cip/weekly.py`)
+
+- 한 주는 토요일 22:00 KST에 바뀝니다(원본 발행 토요일 21:00 KST + 1시간).
+- 3시간 주기 실행 중, 그 주에 아직 성공하지 않은 주간 소스만 실행합니다. 실패하면 다음 3시간 주기에 다시 시도합니다.
+- 수동 실행(`workflow_dispatch`)에서 mode를 `full`로 주면 주간 소스도 바로 실행합니다.
+- 시스템 상태는 주간 소스에 7일+1일 유예 기준을 적용합니다.

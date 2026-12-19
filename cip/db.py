@@ -403,6 +403,31 @@ MIGRATIONS: list[tuple[int, str]] = [
     );
     CREATE INDEX ix_legal_docs_pub ON legal_documents(published);
     """),
+    (7, """
+    -- 법령 판본 주간 확인 (국가법령정보센터 공개 페이지). Latest check per law.
+    CREATE TABLE legal_law_checks (
+        law_key     TEXT PRIMARY KEY,         -- config laws[].short
+        checked_at  TEXT NOT NULL,
+        status      TEXT NOT NULL,            -- ok | error
+        url         TEXT NOT NULL,
+        title       TEXT,
+        effective   TEXT,                     -- YYYY-MM-DD
+        number      TEXT,                     -- 법률 제N호
+        promulgated TEXT,
+        change      TEXT,                     -- 일부개정 | 타법개정 | ...
+        last_error  TEXT
+    );
+    -- SK 전략 인텔리전스: issues imported as-is from the original page, one row per issue date.
+    CREATE TABLE strategic_reports (
+        issue_date    TEXT PRIMARY KEY,       -- YYYY-MM-DD
+        edition       TEXT NOT NULL,
+        payload       TEXT NOT NULL,          -- the original report object (JSON)
+        sha256        TEXT NOT NULL,
+        first_seen_at TEXT NOT NULL,
+        last_seen_at  TEXT NOT NULL,
+        revised_at    TEXT                    -- set when the original changed an issue already stored
+    );
+    """),
 ]
 
 SOURCES = [
@@ -425,6 +450,12 @@ SOURCES = [
     ("legal", "Agency guidance boards (KISA · PIPC · FSEC)", "legal_guidance",
      "config/legal.json", None,
      "Public agency boards; only title, posting date and link are stored, with attribution.", "3h", 0),
+    ("legal_laws", "Law versions (국가법령정보센터, public law pages)", "legal_version",
+     "https://www.law.go.kr/", None,
+     "Public law information; only version metadata (number, dates, amendment type) is stored.", "weekly", 0),
+    ("strategic", "SK 전략 인텔리전스 (imported from the user's original platform)", "strategic_brief",
+     "config/strategic.json", None,
+     "User's own personal analysis; imported as-is, not generated or edited here.", "weekly", 0),
 ]
 
 

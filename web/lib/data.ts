@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 
 export const BASE = process.env.NEXT_PUBLIC_BASE_PATH || "";
 
-export type Status = "Healthy" | "Delayed" | "Degraded" | "Failed" | "Unknown";
+export type Status = "Healthy" | "Delayed" | "Degraded" | "Failed" | "Unknown" | "Not configured";
 export type Grade = "P0" | "P1" | "P2";
 
 export interface Vuln {

@@ -403,9 +403,24 @@ def cve_detail(con, cve_id: str, run, aliases) -> dict:
     return d
 
 
+def _today_kst() -> str:
+    return utcnow().astimezone(KST).date().isoformat()
+
+
+def _source_run(con, source_id: str) -> dict:
+    st = con.execute("SELECT last_attempt_at, last_success_at FROM source_state WHERE source_id=?", (source_id,)).fetchone()
+    last = con.execute("SELECT status, notes FROM collection_runs WHERE source_id=? AND status!='running' "
+                       "ORDER BY started_at DESC LIMIT 1", (source_id,)).fetchone()
+    return {"lastAttemptKst": _kst(st["last_attempt_at"]) if st else None,
+            "lastSuccessKst": _kst(st["last_success_at"]) if st else None,
+            "lastStatus": last["status"] if last else None,
+            "lastNote": (last["notes"] or "").splitlines()[0][:300] if last and last["notes"] else None}
+
+
 def legal_bundle(con) -> dict:
-    """법령·제도: curated law/program config (with its baseline date) + collected agency documents."""
+    """법령·제도: curated config + weekly law-version checks + collected agency documents."""
     from .collectors import legal as legal_c
+    from .weekly import next_turnover
     cfg = legal_c.load_config()
     names = {b["id"]: b["agency"] for b in cfg["boards"]}
     boards = []
@@ -419,11 +434,64 @@ def legal_bundle(con) -> dict:
     docs = [{"board": d["board_id"], "agency": names.get(d["board_id"], d["board_id"]), "url": d["url"],
              "title": d["title"], "published": d["published"], "firstSeenKst": _kst(d["first_seen_at"])}
             for d in con.execute("SELECT * FROM legal_documents ORDER BY published IS NULL, published DESC, title")]
+    checks = {r["law_key"]: r for r in con.execute("SELECT * FROM legal_law_checks")}
+    laws = []
+    for l in cfg["laws"]:
+        c = checks.get(l["short"])
+        v = None
+        if c is not None:
+            v = {"status": c["status"], "checkedKst": _kst(c["checked_at"]), "url": c["url"], "error": c["last_error"]}
+            if c["status"] == "ok":
+                v.update({"title": c["title"], "effective": c["effective"], "number": c["number"],
+                          "promulgated": c["promulgated"], "change": c["change"],
+                          "changed": (c["number"], c["effective"]) != (l.get("number"), l.get("effective"))})
+        laws.append({**l, "verified": v})
+    today = _today_kst()
+    milestones = []
+    for m in cfg["milestones"]:
+        c = checks.get(m.get("law", ""))
+        current = c["number"] if c is not None and c["status"] == "ok" else None
+        if m["effective"] > today:
+            state = "시행 예정"
+        elif current == m.get("number"):
+            state = "시행 (현행 판본 확인)"
+        elif current:
+            state = "시행일 경과 (현행 판본 번호 상이 — 원문 확인 필요)"
+        else:
+            state = "시행일 경과"
+        milestones.append({**m, "status": state})
     return {"version": cfg["version"], "baselineDate": cfg["baseline_date"], "baselineSource": cfg["baseline_source"],
-            "milestones": cfg["milestones"], "laws": cfg["laws"], "programs": cfg["programs"],
+            "milestones": milestones, "laws": laws, "programs": cfg["programs"],
+            "lawCheck": {**_source_run(con, "legal_laws"), "schedule": "매주 (토요일 22:00 KST 이후 첫 수집)",
+                         "nextKst": _kst(iso(next_turnover()))},
             "collected": any(b["status"] for b in boards), "boards": boards, "documents": docs,
-            "note": "기관 게시판의 제목·게시일·원문 링크만 수집합니다(본문·첨부 미복제, AI 요약 미사용). "
-                    "법령 판본 정보는 기준일 시점의 확인값이며 자동으로 갱신되지 않으므로 공식 원문에서 최신 판본을 확인하세요."}
+            "note": "기관 게시판은 3시간마다 제목·게시일·원문 링크만 수집합니다(본문·첨부 미복제, AI 요약 미사용). "
+                    "법령 판본(시행일·법률 번호·공포일)은 매주 국가법령정보센터 공개 페이지에서 자동 확인합니다. "
+                    "법령 요약과 제도·인증 설명은 수동 큐레이션이므로 적용 판단은 공식 원문으로 하세요."}
+
+
+def strategic_bundle(con) -> tuple[dict, dict[str, dict]]:
+    """SK 전략 인텔리전스: issue index + one payload per issue (stored imports, then the bundled seed)."""
+    from .collectors import strategic as sc
+    from .weekly import next_turnover
+    cfg = sc.load_config()
+    issues: dict[str, dict] = {}
+    for r in con.execute("SELECT * FROM strategic_reports"):
+        issues[r["issue_date"]] = {"report": json.loads(r["payload"]), "origin": "import",
+                                   "importedKst": _kst(r["first_seen_at"]), "revisedKst": _kst(r["revised_at"])}
+    for r in cfg["seed"]:
+        issues.setdefault(r["date"], {"report": r, "origin": "seed", "importedKst": cfg["seed_imported_at"],
+                                      "revisedKst": None})
+    index = []
+    for d in sorted(issues, reverse=True):
+        r = issues[d]["report"]
+        index.append({"date": d, "edition": r.get("edition"), "headline": r.get("headline"),
+                      "period": r.get("period"), "status": r.get("status"), "origin": issues[d]["origin"],
+                      "importedKst": issues[d]["importedKst"], "revisedKst": issues[d]["revisedKst"]})
+    meta = {"sourceName": cfg["source_name"], "schedule": "매주 (토요일 22:00 KST 이후 첫 수집)",
+            "nextKst": _kst(iso(next_turnover())), **_source_run(con, "strategic"),
+            "configured": not (_source_run(con, "strategic")["lastNote"] or "").startswith("not configured")}
+    return {"meta": meta, "issues": index}, {d: issues[d]["report"] for d in issues}
 
 
 def _dump(path: Path, data) -> None:
@@ -482,6 +550,11 @@ def write_site(con, site_dir: Path) -> dict:
     from . import analytics
     _dump(tmp / "analytics.json", analytics.bundle(con, _labels()))
     _dump(tmp / "legal.json", legal_bundle(con))
+    sidx, sreports = strategic_bundle(con)
+    (tmp / "strategic").mkdir()
+    _dump(tmp / "strategic" / "index.json", sidx)
+    for d, rep in sreports.items():
+        _dump(tmp / "strategic" / f"{d}.json", rep)       # d is validated ISO date (YYYY-MM-DD)
     related = news_by_cve(con)
     for it in items:
         d = cve_detail(con, it["id"], run, aliases)

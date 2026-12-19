@@ -1,6 +1,7 @@
 """CLI.
 
-  python -m cip collect [--sources kev,nvd,nvd_kev,epss,news,legal] [--mode auto|full|incremental] [--no-assess]
+  python -m cip collect [--sources kev,nvd,nvd_kev,epss,news,legal,legal_laws,strategic] [--mode auto|full|incremental] [--no-assess]
+      (legal_laws and strategic are weekly: they run only when due, or always with --mode full)
   python -m cip assess
   python -m cip health  [--fail-on Failed]
   python -m cip dbcheck [--baseline old.db]
@@ -15,14 +16,14 @@ import json
 import sys
 import uuid
 
-from . import config, db, executive, export, health, risk
-from .collectors import epss, kev, legal, news, nvd
+from . import config, db, executive, export, health, risk, weekly
+from .collectors import epss, kev, laws, legal, news, nvd, strategic
 from .http import HttpClient
 from .runs import run_collector
 
 # KEV first so NVD/EPSS can use it for tracking scope; EPSS last so newly
 # tracked CVEs get their history row on the same run.
-ORDER = ["kev", "nvd", "nvd_kev", "epss", "news", "legal"]
+ORDER = ["kev", "nvd", "nvd_kev", "epss", "news", "legal", "legal_laws", "strategic"]
 
 
 def cmd_collect(args, s: config.Settings) -> int:
@@ -39,6 +40,11 @@ def cmd_collect(args, s: config.Settings) -> int:
     try:
         http = HttpClient(user_agent=s.user_agent, timeout=120)
         for src in [x for x in ORDER if x in args.sources]:
+            if src in weekly.WEEKLY_SOURCES and args.mode != "full":
+                due, why = weekly.is_due(con, src)
+                if not due:
+                    print(f"[{src}] not due (weekly): {why}")
+                    continue
             if src == "kev":
                 fn = lambda rec: kev.collect(con, http, rec)
             elif src == "nvd":
@@ -57,6 +63,16 @@ def cmd_collect(args, s: config.Settings) -> int:
                 lhttp = HttpClient(user_agent=s.user_agent, timeout=45, max_attempts=2,
                                    allowed_hosts=legal.board_hosts(lcfg))
                 fn = lambda rec: legal.collect(con, lhttp, rec, lcfg)
+            elif src == "legal_laws":
+                lcfg2 = legal.load_config()
+                whttp = HttpClient(user_agent=s.user_agent, timeout=45, max_attempts=2,
+                                   allowed_hosts=frozenset({laws.LAW_HOST}))
+                fn = lambda rec: laws.collect(con, whttp, rec, lcfg2)
+            elif src == "strategic":
+                scfg = strategic.load_config()
+                shttp = HttpClient(user_agent=s.user_agent, timeout=45, max_attempts=2,
+                                   allowed_hosts=frozenset({strategic.source_host(scfg)}))
+                fn = lambda rec: strategic.collect(con, shttp, rec, scfg)
             else:
                 fn = lambda rec: epss.collect(con, http, rec, raw_dir=s.raw_dir, retention_days=s.raw_retention_days)
             status, rec = run_collector(con, src, args.mode, batch, fn)
@@ -149,7 +165,7 @@ def cmd_dbcheck(args, s) -> int:
     try:
         ok = con.execute("PRAGMA integrity_check").fetchone()[0] == "ok"
         tables = ["collection_runs", "kev_snapshots", "epss_history", "risk_runs", "watchlist_memberships",
-                  "executive_briefs", "management_insights"]
+                  "executive_briefs", "management_insights", "legal_documents", "strategic_reports"]
         counts = {t: con.execute(f"SELECT COUNT(*) FROM {t}").fetchone()[0] for t in tables}
     finally:
         con.close()
@@ -176,7 +192,7 @@ def cmd_health(args, s) -> int:
     con = db.connect(s.db_path)
     rep = health.report(con)
     for src in rep["sources"]:
-        print(f"{src['source_id']:6} {src['status']:9} last_success={src['last_success']} "
+        print(f"{src['source_id']:10} {src['status']:14} last_success={src['last_success']} "
               f"data={src['data_version']} {'; '.join(src['reasons'])}")
     print("OVERALL:", rep["overall"])
     return 1 if args.fail_on and rep["overall"] in args.fail_on.split(",") else 0

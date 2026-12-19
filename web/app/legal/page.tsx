@@ -4,10 +4,15 @@ import { Badge, Card, Empty, ErrorState, Loading, PageHeader, V } from "@/compon
 import { fmtInt, safeHref, useJson } from "@/lib/data";
 
 interface Milestone { title: string; effective: string; status: string; url: string; summary: string }
+interface Verified {
+  status: "ok" | "error"; checkedKst: string | null; url: string; error: string | null;
+  title?: string; effective?: string; number?: string; promulgated?: string; change?: string; changed?: boolean;
+}
 interface Law {
   name: string; short: string; status: string; promulgated: string; effective: string;
-  number: string; change: string; url: string; summary: string;
+  number: string; change: string; url: string; summary: string; verified: Verified | null;
 }
+interface LawCheck { lastAttemptKst: string | null; lastSuccessKst: string | null; lastStatus: string | null; schedule: string; nextKst: string | null }
 interface Program { title: string; agency: string; group: string; url: string; reference?: string; summary: string; check: string }
 interface Board {
   id: string; agency: string; name: string; home: string | null; status: "ok" | "error" | null;
@@ -16,8 +21,9 @@ interface Board {
 interface Doc { board: string; agency: string; url: string; title: string; published: string | null; firstSeenKst: string | null }
 interface Legal {
   version: string; baselineDate: string; baselineSource: string; milestones: Milestone[]; laws: Law[];
-  programs: Program[]; collected: boolean; boards: Board[]; documents: Doc[]; note: string;
+  programs: Program[]; collected: boolean; boards: Board[]; documents: Doc[]; note: string; lawCheck: LawCheck;
 }
+const day = (k: string | null | undefined) => (k ? k.slice(0, 16).replace("T", " ") : "—");
 
 type Tab = "laws" | "programs" | "docs";
 const sel = "rounded-lg border border-line bg-surface-2 px-2.5 py-1.5 text-sm text-ink";
@@ -40,8 +46,8 @@ export default function Page() {
   return (
     <>
       <PageHeader title="법령·제도" en="Law & Compliance"
-        desc="국내 보안·개인정보 법령의 판본과 기관별 실무 자료를 확인합니다. 법령·제도 항목은 기준일 시점의 확인값이며, 기관 자료실은 3시간마다 공식 게시판에서 수집합니다."
-        right={<span className="text-xs text-ink-3">판본 확인 기준일 <b className="tnum text-ink-2">{d.baselineDate}</b> · {d.version}</span>} />
+        desc="국내 보안·개인정보 법령의 판본과 기관별 실무 자료를 확인합니다. 법령 판본은 매주 국가법령정보센터에서 자동 확인하고, 기관 자료실은 3시간마다 공식 게시판에서 수집합니다."
+        right={<span className="text-xs text-ink-3">판본 자동 확인 <b className="tnum text-ink-2">{day(d.lawCheck.lastSuccessKst)}</b> · 다음 {day(d.lawCheck.nextKst)}</span>} />
       <div className="card rounded-2xl border border-line bg-surface">
         <div className="flex flex-wrap gap-1 border-b border-line p-2" role="tablist">
           {tabs.map(([k, l, n]) => (
@@ -56,7 +62,7 @@ export default function Page() {
           {tab === "docs" && <Docs d={d} />}
         </div>
       </div>
-      <p className="mt-3 text-xs leading-relaxed text-ink-3">{d.note} 판본 정보 출처: {d.baselineSource}.</p>
+      <p className="mt-3 text-xs leading-relaxed text-ink-3">{d.note} 법령 요약·제도 설명 출처: {d.baselineSource} ({d.baselineDate} 이관, {d.version}).</p>
     </>
   );
 }
@@ -71,7 +77,7 @@ function Laws({ d }: { d: Legal }) {
             <li key={m.title} className="rounded-xl border border-line bg-surface-2/50 p-3">
               <div className="flex flex-wrap items-center gap-2 text-xs">
                 <span className="tnum font-semibold text-ink">{m.effective}</span>
-                <Badge tone={m.status === "시행 예정" ? "high" : "info"}>{m.status}</Badge>
+                <Badge tone={m.status === "시행 예정" ? "high" : m.status.startsWith("시행 (") ? "healthy" : "info"}>{m.status}</Badge>
               </div>
               <div className="mt-1.5 text-sm font-semibold"><Ext href={m.url} className="text-ink hover:underline">{m.title}</Ext></div>
               <p className="mt-1 text-xs leading-relaxed text-ink-2">{m.summary}</p>
@@ -80,24 +86,42 @@ function Laws({ d }: { d: Legal }) {
         </ol>
       </section>
       <section className="grid gap-3 lg:grid-cols-2">
-        {d.laws.map((l) => (
-          <Card key={l.short} title={<span>{l.short} <span className="ml-1 text-xs font-normal text-ink-3">{l.name}</span></span>}
-            action={<Badge tone="healthy">{l.status}</Badge>}>
-            <p className="text-sm leading-relaxed text-ink-2">{l.summary}</p>
-            <dl className="mt-3 grid grid-cols-2 gap-x-4 gap-y-2 text-xs sm:grid-cols-4">
-              {([["공포일", l.promulgated], ["시행일", l.effective], ["법률 번호", `제${l.number}호`], ["개정 구분", l.change]] as const).map(([k, v]) => (
-                <div key={k}><dt className="text-ink-3">{k}</dt><dd className="tnum mt-0.5 font-medium text-ink">{v}</dd></div>
-              ))}
-            </dl>
-            <div className="mt-3 text-xs"><Ext href={l.url}>현행·연혁·신구법 비교 ↗</Ext></div>
-          </Card>
-        ))}
+        {d.laws.map((l) => <LawCard key={l.short} l={l} />)}
       </section>
       <p className="rounded-xl border border-line bg-surface-2 p-3 text-xs leading-relaxed text-ink-2">
         <b className="text-ink">판본과 적용일 확인</b> — 공포일과 시행일을 분리해 표시합니다. 조문마다 적용일이 다를 수 있으므로 공식 원문의 부칙과 경과조치를 확인하세요.
-        이 항목은 {d.baselineDate} 기준 확인값이며 자동으로 갱신되지 않습니다.
+        판본 정보는 {d.lawCheck.schedule} 국가법령정보센터 현행 법령 페이지에서 자동 확인합니다
+        (마지막 확인 {day(d.lawCheck.lastSuccessKst)}). 시행 예정 판본은 이 페이지로 확인할 수 없어, 시행일이 지나면 현행 판본 번호와 대조합니다.
       </p>
     </div>
+  );
+}
+
+function LawCard({ l }: { l: Law }) {
+  const v = l.verified;
+  const ok = v?.status === "ok";
+  const cur = ok ? { promulgated: v.promulgated!, effective: v.effective!, number: v.number!, change: v.change! } : l;
+  const badge = !v ? <Badge tone="unknown">자동 확인 전</Badge>
+    : !ok ? <Badge tone="urgent">확인 실패</Badge>
+    : v.changed ? <Badge tone="high">기준일 이후 변경 감지</Badge>
+    : <Badge tone="healthy">{l.status} · 현행 확인</Badge>;
+  return (
+    <Card title={<span>{l.short} <span className="ml-1 text-xs font-normal text-ink-3">{l.name}</span></span>} action={badge}>
+      <p className="text-sm leading-relaxed text-ink-2">{l.summary}</p>
+      <dl className="mt-3 grid grid-cols-2 gap-x-4 gap-y-2 text-xs sm:grid-cols-4">
+        {([["공포일", cur.promulgated], ["시행일", cur.effective], ["법률 번호", `제${cur.number}호`], ["개정 구분", cur.change]] as const).map(([k, val]) => (
+          <div key={k}><dt className="text-ink-3">{k}</dt><dd className="tnum mt-0.5 font-medium text-ink">{val}</dd></div>
+        ))}
+      </dl>
+      {ok && v.changed && (
+        <p className="mt-2 text-xs text-ink-2">이관 기준값: 제{l.number}호 · 시행 {l.effective} → 현행 페이지 값으로 표시 중. 요약 문구는 이전 판본 기준일 수 있습니다.</p>
+      )}
+      {v && !ok && <p className="mt-2 break-all text-xs text-ink-2">기준값 표시 중 · 오류: {v.error}</p>}
+      <div className="mt-3 flex flex-wrap gap-x-3 text-xs">
+        <Ext href={l.url}>현행·연혁·신구법 비교 ↗</Ext>
+        {v && <span className="text-ink-3">국가법령정보센터 확인 {day(v.checkedKst)}</span>}
+      </div>
+    </Card>
   );
 }
 
