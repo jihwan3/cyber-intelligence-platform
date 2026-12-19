@@ -1,4 +1,4 @@
-# Cyber Intelligence Platform with Claude (CIP)
+# Cyber Intelligence Platform by BAE JIHWAN (CIP)
 
 **Collect · Validate · Analyze · Act** — Data-driven Cyber Threat Intelligence & Executive Decision Support
 

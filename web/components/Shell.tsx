@@ -138,7 +138,7 @@ export default function Shell({ children }: { children: ReactNode }) {
           <BrandMark />
           <div className="min-w-0">
             <div className="text-[14px] font-extrabold leading-tight tracking-tight text-ink">Cyber Intelligence Platform</div>
-            <div className="brand-gradient mt-0.5 text-[12px] font-bold tracking-wide">with Claude</div>
+            <div className="brand-gradient mt-0.5 text-[12px] font-bold tracking-wide">by BAE JIHWAN</div>
           </div>
         </Link>
         <div className="mx-5 mb-2 border-t border-line pt-2 text-[10px] tracking-wide text-ink-3">Collect · Validate · Analyze · Act</div>

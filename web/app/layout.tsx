@@ -6,7 +6,7 @@ import "./globals.css";
 const base = process.env.NEXT_PUBLIC_BASE_PATH || "";
 
 export const metadata: Metadata = {
-  title: "Cyber Intelligence Platform with Claude",
+  title: "Cyber Intelligence Platform by BAE JIHWAN",
   description: "Data-driven Cyber Threat Intelligence & Executive Decision Support",
   robots: { index: false, follow: false },
   icons: {
